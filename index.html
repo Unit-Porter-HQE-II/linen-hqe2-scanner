@@ -19,18 +19,10 @@
       --amber: #B45309; --amber-bg: #FFFBEB; --amber-bd: #FCD34D;
       --blue: #2563EB; --red: #DC2626;
     }
-    html, *, *::before, *::after {
-      box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    }
-    html, body {
-      overscroll-behavior-y: contain;
-      -webkit-overflow-scrolling: touch;
-    }
+    html, *, *::before, *::after { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    html, body { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
     body { margin: 0; background: var(--bg); color: #0F172A; padding-bottom: 32px; }
-    .row-item, .row-grid, .row-grid input, .field input, .field select {
-      touch-action: pan-y;
-    }
+    .row-item, .row-grid, .row-grid input, .field input, .field select { touch-action: pan-y; }
     .topbar { background: var(--navy); color: #FFF; padding: 12px 14px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,0.15); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .brand img { width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2); }
@@ -118,7 +110,6 @@
   <div class="wrap">
     <div id="statusBox" class="status-box"></div>
 
-    <!-- 1. MULTI-PHOTO CAMERA & GALLERY -->
     <div class="card">
       <div class="card-title">
         <span>1. Capture or Select Linen Weighting Form Photos</span>
@@ -153,7 +144,6 @@
       </div>
     </div>
 
-    <!-- 2. SESSION DETAILS -->
     <div id="reviewSection" class="hidden">
       <div class="card">
         <div class="card-title"><span>2. Session Details</span></div>
@@ -203,7 +193,6 @@
         </div>
       </div>
 
-      <!-- 3. EXTRACTED ROWS -->
       <div class="card">
         <div class="card-title">
           <span id="rowsSummaryTitle">3. EXTRACTED (0 UNIT/CLINIC/WARD — 0.0 kg)</span>
@@ -225,7 +214,6 @@
     </div>
   </div>
 
-  <!-- UN-PINNED BOTTOM PUSH CARD -->
   <div id="footerBar" class="footer-bar hidden">
     <div class="footer-inner">
       <div class="footer-hint">Finish any edits above, then tap below to review &amp; push:</div>
@@ -233,7 +221,6 @@
     </div>
   </div>
 
-  <!-- 2-STEP CONFIRM PUSH MODAL -->
   <div id="confirmPushModal" class="modal-bg hidden">
     <div class="modal-card">
       <h3>Push Linen Rows to Sheet 2?</h3>
@@ -245,7 +232,6 @@
     </div>
   </div>
 
-  <!-- ACCESS PIN MODAL -->
   <div id="pinModal" class="modal-bg hidden">
     <div class="modal-card">
       <h3>🔑 Scanner Access PIN</h3>
@@ -257,7 +243,6 @@
     </div>
   </div>
 
-  <!-- INSTALL SHORTCUT MODAL (FALLBACK FOR iOS / MANUAL INSTALL) -->
   <div id="installModal" class="modal-bg hidden" onclick="closeInstallModal(event)">
     <div class="modal-card">
       <h3>Install Linen HQE II Scanner</h3>
@@ -270,923 +255,886 @@
   </div>
 
   <script>
-    // =========================================================================
-    // DEPLOYED APPS SCRIPT /exec URL(S)
-    // =========================================================================
-    const SCRIPT_URLS = {
-      "2026": "https://script.google.com/macros/s/AKfycby6ulL5mmy-5cnktvmZy6y1sUIPlZvv0j9QceG3hbVvc2HtgIE3S4zRieAhyviIPQgs/exec",
-      "2027": "https://script.google.com/macros/s/AKfycbxFtqmNifE--hgMTHPuqjzy3sucg53RQSJB8DVo7hRLD4oDkzbU5LEzceO2Q_sig025/exec"
+  const SCRIPT_URLS = {
+    "2026": "https://script.google.com/macros/s/AKfycby6ulL5mmy-5cnktvmZy6y1sUIPlZvv0j9QceG3hbVvc2HtgIE3S4zRieAhyviIPQgs/exec",
+    "2027": "https://script.google.com/macros/s/AKfycbxFtqmNifE--hgMTHPuqjzy3sucg53RQSJB8DVo7hRLD4oDkzbU5LEzceO2Q_sig025/exec"
+  };
+
+  // 1:30 PM cutoff (midpoint of 1:00 PM - 2:00 PM rest hour)
+  const LINEN_PM_CUTOFF_MIN = 810;
+
+  const DEFAULT_PORTERS = [
+    "SANI", "NURAIN", "JUSTINE", "NAZREN", "ZAIDY", "GEORGE",
+    "MAURICE", "ROSLIE", "RUHAIZAD", "KENEDEY", "JONATHAN", "HAZMIL",
+    "ALL PORTER", "PPK DALAMAN"
+  ];
+
+  let photoQueue = [];
+  let currentRows = [];
+  let pendingPushPayload = null;
+  let deferredInstallPrompt = null;
+  let selectedCallers = [];
+  let otherCallerEnabled = false;
+
+  function parseKgVal(v) {
+    return parseFloat(String(v === null || v === undefined ? "" : v).replace(",", ".")) || 0;
+  }
+
+  (function captureUrlPinIfPresent() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlPin = (params.get("pin") || "").trim();
+      if (urlPin) {
+        localStorage.setItem("linen_hqe2_pin", urlPin);
+        params.delete("pin");
+        const cleanQs = params.toString();
+        const cleanUrl = window.location.pathname + (cleanQs ? "?" + cleanQs : "") + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+    } catch (e) {}
+  })();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+  if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
+    document.getElementById("installBtn").classList.add("hidden");
+  }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    document.getElementById("installBtn").classList.add("hidden");
+  });
+
+  function handleInstallClick() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; });
+    } else {
+      document.getElementById("installModal").classList.remove("hidden");
+    }
+  }
+
+  function normalizeExecUrl(rawUrl) {
+    const u = String(rawUrl || "").trim();
+    if (!u || u.indexOf("PASTE_") === 0) return "";
+    return u.replace(/\/a\/macros\/[^/]+\/s\//, "/macros/s/");
+  }
+
+  function resolveBackendForDate(isoDateStr) {
+    const yr = String(isoDateStr || "").split("-")[0] || String(new Date().getFullYear());
+    const u2026 = normalizeExecUrl(SCRIPT_URLS["2026"]);
+    const u2027 = normalizeExecUrl(SCRIPT_URLS["2027"]);
+
+    if (yr === "2027" && u2027) return { year: "2027", url: u2027, altYear: u2026 ? "2026" : "", altUrl: u2026, missing2027: false };
+    if (yr === "2027" && !u2027 && u2026) return { year: "2026", url: u2026, altYear: "", altUrl: "", missing2027: true };
+    if (yr === "2026" && u2026) return { year: "2026", url: u2026, altYear: u2027 ? "2027" : "", altUrl: u2027, missing2027: false };
+    if (u2027) return { year: "2027", url: u2027, altYear: u2026 ? "2026" : "", altUrl: u2026, missing2027: false };
+    if (u2026) return { year: "2026", url: u2026, altYear: "", altUrl: "", missing2027: false };
+    return { year: "", url: "", altYear: "", altUrl: "", missing2027: false };
+  }
+
+  function populatePorterSelects(list) {
+    const opts = '<option value="">-- Select Porter --</option>' +
+      list.map(p => '<option value="' + p + '">' + p + '</option>').join("");
+    document.getElementById("inpAmPorter").innerHTML = opts;
+    document.getElementById("inpPmPorter").innerHTML = opts;
+  }
+  populatePorterSelects(DEFAULT_PORTERS);
+
+  function formatSingleLlsCaller(rawName) {
+    const clean = String(rawName || "").trim().toUpperCase().replace(/\s+/g, " ");
+    if (!clean) return "";
+    if (/^LLS\s+PORTER\b/.test(clean)) return clean;
+    return "LLS PORTER " + clean;
+  }
+
+  function toggleCallerChip(name, btnEl) {
+    const idx = selectedCallers.indexOf(name);
+    if (idx === -1) {
+      selectedCallers.push(name);
+      if (btnEl) btnEl.classList.add("active");
+    } else {
+      selectedCallers.splice(idx, 1);
+      if (btnEl) btnEl.classList.remove("active");
+    }
+    updateCallerPreviewHint();
+  }
+
+  function toggleOtherCallerChip(btnEl) {
+    otherCallerEnabled = !otherCallerEnabled;
+    if (btnEl) btnEl.classList.toggle("active", otherCallerEnabled);
+    const wrap = document.getElementById("callerOtherWrap");
+    wrap.classList.toggle("hidden", !otherCallerEnabled);
+    if (otherCallerEnabled) {
+      const inp = document.getElementById("inpCallerOther");
+      if (inp) inp.focus();
+    }
+    updateCallerPreviewHint();
+  }
+
+  function getFormattedCallerValue() {
+    const out = [];
+    const addUnique = function(val) {
+      if (val && out.indexOf(val) === -1) out.push(val);
     };
-
-    const DEFAULT_PORTERS = [
-      "SANI", "NURAIN", "JUSTINE", "NAZREN", "ZAIDY", "GEORGE",
-      "MAURICE", "ROSLIE", "RUHAIZAD", "KENEDEY", "JONATHAN", "HAZMIL",
-      "ALL PORTER", "PPK DALAMAN"
-    ];
-
-    let photoQueue = [];
-    let currentRows = [];
-    let pendingPushPayload = null;
-    let deferredInstallPrompt = null;
-    let selectedCallers = [];
-    let otherCallerEnabled = false;
-
-    function parseKgVal(v) {
-      return parseFloat(String(v === null || v === undefined ? "" : v).replace(",", ".")) || 0;
+    selectedCallers.forEach(function(n) { addUnique(formatSingleLlsCaller(n)); });
+    if (otherCallerEnabled) {
+      const rawOther = String(document.getElementById("inpCallerOther").value || "");
+      rawOther.split(/[,;/&\n]+/).forEach(function(part) { addUnique(formatSingleLlsCaller(part)); });
     }
+    return out.join(", ");
+  }
 
-    // Optional ?pin=XXXX one-tap onboarding link support (saves PIN & cleans address bar)
-    (function captureUrlPinIfPresent() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const urlPin = (params.get("pin") || "").trim();
-        if (urlPin) {
-          localStorage.setItem("linen_hqe2_pin", urlPin);
-          params.delete("pin");
-          const cleanQs = params.toString();
-          const cleanUrl = window.location.pathname + (cleanQs ? "?" + cleanQs : "") + window.location.hash;
-          window.history.replaceState({}, document.title, cleanUrl);
-        }
-      } catch (e) {}
-    })();
+  function updateCallerPreviewHint() {
+    const hintEl = document.getElementById("callerHint");
+    if (!hintEl) return;
+    const formatted = getFormattedCallerValue();
+    if (formatted) {
+      hintEl.innerHTML = 'Sheet 2 Col C: <span class="hint-strong">' + esc(formatted) + '</span>';
+    } else if (otherCallerEnabled) {
+      hintEl.textContent = "Type name(s) → saved as: LLS PORTER [NAME]";
+    } else {
+      hintEl.textContent = "Sheet 2 Col C: Blank";
+    }
+  }
 
-    // Register Service Worker & Native Install Prompt
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
-    if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
-      document.getElementById("installBtn").classList.add("hidden");
-    }
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
+  function resetScanner() {
+    photoQueue = [];
+    currentRows = [];
+    pendingPushPayload = null;
+    selectedCallers = [];
+    otherCallerEnabled = false;
+
+    document.getElementById("cameraInput").value = "";
+    document.getElementById("galleryInput").value = "";
+    document.getElementById("photoStrip").innerHTML = "";
+    document.getElementById("rowsList").innerHTML = "";
+
+    document.getElementById("stripArea").classList.add("hidden");
+    document.getElementById("reviewSection").classList.add("hidden");
+    document.getElementById("footerBar").classList.add("hidden");
+    document.getElementById("scanBadge").classList.add("hidden");
+    document.getElementById("skippedInfo").classList.add("hidden");
+    document.getElementById("revOrderBtn").classList.add("hidden");
+
+    const scanBtn = document.getElementById("scanBtn");
+    scanBtn.disabled = false;
+    scanBtn.textContent = "✨ Scan All Photos with AI";
+
+    document.getElementById("inpDate").value = "";
+    document.getElementById("inpAmStart").value = "";
+    document.getElementById("inpPmStart").value = "";
+    document.getElementById("inpAmPorter").value = "";
+    document.getElementById("inpPmPorter").value = "";
+
+    document.querySelectorAll("#callerChips .caller-chip").forEach(function(btn) { btn.classList.remove("active"); });
+    document.getElementById("inpCallerOther").value = "";
+    document.getElementById("callerOtherWrap").classList.add("hidden");
+    updateCallerPreviewHint();
+
+    document.getElementById("yearRouteHint").textContent = "Auto-routes by year";
+    document.getElementById("amStartHint").textContent = "Auto: 3–10m before 1st AM";
+    document.getElementById("pmStartHint").textContent = "Auto: 3–10m before 1st PM";
+    document.getElementById("amStampHint").textContent = "Aligns Col E with Col L";
+    document.getElementById("pmStampHint").textContent = "Aligns Col E with Col L";
+    document.getElementById("pmStartWrap").classList.add("hidden");
+    document.getElementById("pmPorterWrap").classList.add("hidden");
+
+    hideStatus();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function postJsonOmitCookies(url, bodyObj) {
+    const res = await fetch(url, {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(bodyObj)
     });
-    window.addEventListener("appinstalled", () => {
-      deferredInstallPrompt = null;
-      document.getElementById("installBtn").classList.add("hidden");
-    });
+    const rawTxt = await res.text();
+    if (rawTxt.trim().charAt(0) === "<") {
+      throw new Error("Apps Script returned an HTML page instead of JSON. Confirm you deployed a New version with 'doPost' and 'Who has access: Anyone'.");
+    }
+    return JSON.parse(rawTxt);
+  }
 
-    function handleInstallClick() {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; });
-      } else {
-        document.getElementById("installModal").classList.remove("hidden");
-      }
+  async function callApi(action, extraBody, targetIsoDate) {
+    const target = resolveBackendForDate(targetIsoDate);
+    if (!target.url) throw new Error("Paste your Apps Script /exec URL into SCRIPT_URLS inside index.html first.");
+
+    const pin = localStorage.getItem("linen_hqe2_pin") || "";
+    if (!pin) {
+      openPinModal();
+      throw new Error("Enter the Scanner Access PIN first.");
     }
 
-    function normalizeExecUrl(rawUrl) {
-      const u = String(rawUrl || "").trim();
-      if (!u || u.indexOf("PASTE_") === 0) return "";
-      return u.replace(/\/a\/macros\/[^/]+\/s\//, "/macros/s/");
+    const reqBody = Object.assign({ action: action, pin: pin }, extraBody || {});
+    let json = await postJsonOmitCookies(target.url, reqBody);
+
+    if (!json.ok && action === "pushRows" && target.altUrl && /No weekly tab found|Could not find the day banner/i.test(json.error || "")) {
+      const altJson = await postJsonOmitCookies(target.altUrl, reqBody);
+      if (altJson.ok) json = altJson;
     }
 
-    function resolveBackendForDate(isoDateStr) {
-      const yr = String(isoDateStr || "").split("-")[0] || String(new Date().getFullYear());
-      const u2026 = normalizeExecUrl(SCRIPT_URLS["2026"]);
-      const u2027 = normalizeExecUrl(SCRIPT_URLS["2027"]);
-
-      if (yr === "2027" && u2027) return { year: "2027", url: u2027, altYear: u2026 ? "2026" : "", altUrl: u2026, missing2027: false };
-      if (yr === "2027" && !u2027 && u2026) return { year: "2026", url: u2026, altYear: "", altUrl: "", missing2027: true };
-      if (yr === "2026" && u2026) return { year: "2026", url: u2026, altYear: u2027 ? "2027" : "", altUrl: u2027, missing2027: false };
-      if (u2027) return { year: "2027", url: u2027, altYear: u2026 ? "2026" : "", altUrl: u2026, missing2027: false };
-      if (u2026) return { year: "2026", url: u2026, altYear: "", altUrl: "", missing2027: false };
-      return { year: "", url: "", altYear: "", altUrl: "", missing2027: false };
+    if (!json.ok) {
+      if (json.authError) openPinModal();
+      throw new Error(json.error || "Request failed.");
     }
+    return json.data;
+  }
 
-    function populatePorterSelects(list) {
-      const opts = '<option value="">-- Select Porter --</option>' +
-        list.map(p => '<option value="' + p + '">' + p + '</option>').join("");
-      document.getElementById("inpAmPorter").innerHTML = opts;
-      document.getElementById("inpPmPorter").innerHTML = opts;
+  function openPinModal() {
+    document.getElementById("inpPin").value = localStorage.getItem("linen_hqe2_pin") || "";
+    document.getElementById("pinModal").classList.remove("hidden");
+  }
+
+  async function savePinAndConnect() {
+    const val = document.getElementById("inpPin").value.trim();
+    if (!val) return;
+    localStorage.setItem("linen_hqe2_pin", val);
+    document.getElementById("pinModal").classList.add("hidden");
+    await initConnection();
+  }
+
+  async function initConnection() {
+    const localYear = String(new Date().getFullYear());
+    const target = resolveBackendForDate(localYear);
+    if (!target.url) {
+      document.getElementById("wbSub").textContent = "Setup needed: Add /exec URL in index.html";
+      return;
     }
-    populatePorterSelects(DEFAULT_PORTERS);
-
-    // --- MULTI-SELECT LLS CALLER CHIPS (FORMAT 2: COMMA-SEPARATED) ---
-    function formatSingleLlsCaller(rawName) {
-      const clean = String(rawName || "").trim().toUpperCase().replace(/\s+/g, " ");
-      if (!clean) return "";
-      if (/^LLS\s+PORTER\b/.test(clean)) return clean;
-      return "LLS PORTER " + clean;
+    if (!localStorage.getItem("linen_hqe2_pin")) {
+      document.getElementById("wbSub").textContent = "Tap 🔑 PIN to unlock scanner";
+      openPinModal();
+      return;
     }
-
-    function toggleCallerChip(name, btnEl) {
-      const idx = selectedCallers.indexOf(name);
-      if (idx === -1) {
-        selectedCallers.push(name);
-        if (btnEl) btnEl.classList.add("active");
-      } else {
-        selectedCallers.splice(idx, 1);
-        if (btnEl) btnEl.classList.remove("active");
-      }
-      updateCallerPreviewHint();
-    }
-
-    function toggleOtherCallerChip(btnEl) {
-      otherCallerEnabled = !otherCallerEnabled;
-      if (btnEl) btnEl.classList.toggle("active", otherCallerEnabled);
-      const wrap = document.getElementById("callerOtherWrap");
-      wrap.classList.toggle("hidden", !otherCallerEnabled);
-      if (otherCallerEnabled) {
-        const inp = document.getElementById("inpCallerOther");
-        if (inp) inp.focus();
-      }
-      updateCallerPreviewHint();
-    }
-
-    function getFormattedCallerValue() {
-      const out = [];
-      const addUnique = function(val) {
-        if (val && out.indexOf(val) === -1) out.push(val);
-      };
-
-      selectedCallers.forEach(function(n) {
-        addUnique(formatSingleLlsCaller(n));
-      });
-
-      if (otherCallerEnabled) {
-        const rawOther = String(document.getElementById("inpCallerOther").value || "");
-        rawOther.split(/[,;/&\n]+/).forEach(function(part) {
-          addUnique(formatSingleLlsCaller(part));
-        });
-      }
-
-      return out.join(", ");
-    }
-
-    function updateCallerPreviewHint() {
-      const hintEl = document.getElementById("callerHint");
-      if (!hintEl) return;
-      const formatted = getFormattedCallerValue();
-      if (formatted) {
-        hintEl.innerHTML = 'Sheet 2 Col C: <span class="hint-strong">' + esc(formatted) + '</span>';
-      } else if (otherCallerEnabled) {
-        hintEl.textContent = "Type name(s) → saved as: LLS PORTER [NAME]";
-      } else {
-        hintEl.textContent = "Sheet 2 Col C: Blank";
-      }
-    }
-
-    function resetScanner() {
-      photoQueue = [];
-      currentRows = [];
-      pendingPushPayload = null;
-      selectedCallers = [];
-      otherCallerEnabled = false;
-
-      document.getElementById("cameraInput").value = "";
-      document.getElementById("galleryInput").value = "";
-      document.getElementById("photoStrip").innerHTML = "";
-      document.getElementById("rowsList").innerHTML = "";
-
-      document.getElementById("stripArea").classList.add("hidden");
-      document.getElementById("reviewSection").classList.add("hidden");
-      document.getElementById("footerBar").classList.add("hidden");
-      document.getElementById("scanBadge").classList.add("hidden");
-      document.getElementById("skippedInfo").classList.add("hidden");
-      document.getElementById("revOrderBtn").classList.add("hidden");
-
-      const scanBtn = document.getElementById("scanBtn");
-      scanBtn.disabled = false;
-      scanBtn.textContent = "✨ Scan All Photos with AI";
-
-      document.getElementById("inpDate").value = "";
-      document.getElementById("inpAmStart").value = "";
-      document.getElementById("inpPmStart").value = "";
-      document.getElementById("inpAmPorter").value = "";
-      document.getElementById("inpPmPorter").value = "";
-
-      document.querySelectorAll("#callerChips .caller-chip").forEach(function(btn) {
-        btn.classList.remove("active");
-      });
-      document.getElementById("inpCallerOther").value = "";
-      document.getElementById("callerOtherWrap").classList.add("hidden");
-      updateCallerPreviewHint();
-
-      document.getElementById("yearRouteHint").textContent = "Auto-routes by year";
-      document.getElementById("amStartHint").textContent = "Auto: 3–10m before 1st AM";
-      document.getElementById("pmStartHint").textContent = "Auto: 3–10m before 1st PM";
-      document.getElementById("amStampHint").textContent = "Aligns Col E with Col L";
-      document.getElementById("pmStampHint").textContent = "Aligns Col E with Col L";
-      document.getElementById("pmStartWrap").classList.add("hidden");
-      document.getElementById("pmPorterWrap").classList.add("hidden");
-
+    try {
+      const cfg = await callApi("getConfig", {}, localYear);
+      document.getElementById("wbSub").textContent = "Connected: " + cfg.spreadsheetName;
+      if (Array.isArray(cfg.porters) && cfg.porters.length > 0) populatePorterSelects(cfg.porters);
       hideStatus();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      document.getElementById("wbSub").textContent = "Connection error — check PIN / deployment";
+      showStatus(err.message || String(err), true);
     }
+  }
+  initConnection();
 
-    async function postJsonOmitCookies(url, bodyObj) {
-      const res = await fetch(url, {
-        method: "POST",
-        mode: "cors",
-        credentials: "omit",
-        redirect: "follow",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(bodyObj)
-      });
-
-      const rawTxt = await res.text();
-      if (rawTxt.trim().charAt(0) === "<") {
-        throw new Error("Apps Script returned an HTML page instead of JSON. Confirm you deployed a New version with 'doPost' and 'Who has access: Anyone'.");
-      }
-      return JSON.parse(rawTxt);
+  async function updateTargetWorkbookHint() {
+    const dVal = document.getElementById("inpDate").value;
+    const target = resolveBackendForDate(dVal);
+    const hintEl = document.getElementById("yearRouteHint");
+    if (hintEl) {
+      if (target.missing2027) hintEl.textContent = "Note: 2027 URL not set yet — using 2026 Sheet 2";
+      else if (target.year) hintEl.textContent = "Target workbook: " + target.year + " Sheet 2";
     }
-
-    async function callApi(action, extraBody, targetIsoDate) {
-      const target = resolveBackendForDate(targetIsoDate);
-      if (!target.url) {
-        throw new Error("Paste your Apps Script /exec URL into SCRIPT_URLS inside index.html first.");
-      }
-
-      const pin = localStorage.getItem("linen_hqe2_pin") || "";
-      if (!pin) {
-        openPinModal();
-        throw new Error("Enter the Scanner Access PIN first.");
-      }
-
-      const reqBody = Object.assign({ action: action, pin: pin }, extraBody || {});
-      let json = await postJsonOmitCookies(target.url, reqBody);
-
-      if (!json.ok && action === "pushRows" && target.altUrl && /No weekly tab found|Could not find the day banner/i.test(json.error || "")) {
-        const altJson = await postJsonOmitCookies(target.altUrl, reqBody);
-        if (altJson.ok) json = altJson;
-      }
-
-      if (!json.ok) {
-        if (json.authError) openPinModal();
-        throw new Error(json.error || "Request failed.");
-      }
-      return json.data;
-    }
-
-    function openPinModal() {
-      document.getElementById("inpPin").value = localStorage.getItem("linen_hqe2_pin") || "";
-      document.getElementById("pinModal").classList.remove("hidden");
-    }
-
-    async function savePinAndConnect() {
-      const val = document.getElementById("inpPin").value.trim();
-      if (!val) return;
-      localStorage.setItem("linen_hqe2_pin", val);
-      document.getElementById("pinModal").classList.add("hidden");
-      await initConnection();
-    }
-
-    async function initConnection() {
-      const localYear = String(new Date().getFullYear());
-      const target = resolveBackendForDate(localYear);
-      if (!target.url) {
-        document.getElementById("wbSub").textContent = "Setup needed: Add /exec URL in index.html";
-        return;
-      }
-      if (!localStorage.getItem("linen_hqe2_pin")) {
-        document.getElementById("wbSub").textContent = "Tap 🔑 PIN to unlock scanner";
-        openPinModal();
-        return;
-      }
+    if (dVal && target.url && localStorage.getItem("linen_hqe2_pin")) {
       try {
-        const cfg = await callApi("getConfig", {}, localYear);
+        const cfg = await callApi("getConfig", {}, dVal);
         document.getElementById("wbSub").textContent = "Connected: " + cfg.spreadsheetName;
-        if (Array.isArray(cfg.porters) && cfg.porters.length > 0) populatePorterSelects(cfg.porters);
         hideStatus();
       } catch (err) {
-        document.getElementById("wbSub").textContent = "Connection error — check PIN / deployment";
-        showStatus(err.message || String(err), true);
+        showStatus("Target Sheet (" + target.year + ") check failed: " + (err.message || String(err)), true);
       }
     }
-    initConnection();
+  }
 
-    async function updateTargetWorkbookHint() {
-      const dVal = document.getElementById("inpDate").value;
-      const target = resolveBackendForDate(dVal);
-      const hintEl = document.getElementById("yearRouteHint");
-      if (hintEl) {
-        if (target.missing2027) {
-          hintEl.textContent = "Note: 2027 URL not set yet — using 2026 Sheet 2";
-        } else if (target.year) {
-          hintEl.textContent = "Target workbook: " + target.year + " Sheet 2";
-        }
-      }
-      if (dVal && target.url && localStorage.getItem("linen_hqe2_pin")) {
+  document.getElementById("cameraInput").addEventListener("change", async function(evt) {
+    const selected = Array.from(evt.target.files || []);
+    try { await handleFilesSequential(selected); } finally { evt.target.value = ""; }
+  });
+
+  document.getElementById("galleryInput").addEventListener("change", async function(evt) {
+    const selected = Array.from(evt.target.files || []);
+    try { await handleFilesSequential(selected); } finally { evt.target.value = ""; }
+  });
+
+  function compressSingleFile(file) {
+    return new Promise(function(resolve, reject) {
+      const useBlobUrl = (typeof URL !== "undefined" && typeof URL.createObjectURL === "function");
+      const finishFromImg = function(img, cleanupFn) {
         try {
-          const cfg = await callApi("getConfig", {}, dVal);
-          document.getElementById("wbSub").textContent = "Connected: " + cfg.spreadsheetName;
-          hideStatus();
-        } catch (err) {
-          showStatus("Target Sheet (" + target.year + ") check failed: " + (err.message || String(err)), true);
-        }
-      }
-    }
-
-    // --- CAMERA & GALLERY FILE LISTENERS ---
-    document.getElementById("cameraInput").addEventListener("change", async function(evt) {
-      const selected = Array.from(evt.target.files || []);
-      try {
-        await handleFilesSequential(selected);
-      } finally {
-        evt.target.value = "";
-      }
-    });
-
-    document.getElementById("galleryInput").addEventListener("change", async function(evt) {
-      const selected = Array.from(evt.target.files || []);
-      try {
-        await handleFilesSequential(selected);
-      } finally {
-        evt.target.value = "";
-      }
-    });
-
-    function compressSingleFile(file) {
-      return new Promise(function(resolve, reject) {
-        const useBlobUrl = (typeof URL !== "undefined" && typeof URL.createObjectURL === "function");
-        const finishFromImg = function(img, cleanupFn) {
-          try {
-            const maxDim = 1600;
-            let w = img.naturalWidth || img.width;
-            let h = img.naturalHeight || img.height;
-            if (!w || !h) {
-              if (cleanupFn) cleanupFn();
-              reject(new Error("Empty image dimensions"));
-              return;
-            }
-            if (w > maxDim || h > maxDim) {
-              if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
-              else { w = Math.round(w * maxDim / h); h = maxDim; }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+          const maxDim = 1600;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (!w || !h) {
             if (cleanupFn) cleanupFn();
-            resolve({
-              name: file.name || "Photo",
-              dataUrl: dataUrl,
-              base64Data: dataUrl.split(",")[1],
-              mimeType: "image/jpeg"
-            });
-          } catch (err) {
-            if (cleanupFn) cleanupFn();
-            reject(err);
+            reject(new Error("Empty image dimensions"));
+            return;
           }
-        };
-
-        if (useBlobUrl) {
-          const objUrl = URL.createObjectURL(file);
-          const img = new Image();
-          const cleanup = function() { try { URL.revokeObjectURL(objUrl); } catch (e) {} };
-          img.onload = function() { finishFromImg(img, cleanup); };
-          img.onerror = function() {
-            cleanup();
-            reject(new Error("Unsupported image format"));
-          };
-          img.src = objUrl;
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onerror = function() { reject(new Error("Read failed")); };
-        reader.onload = function(e) {
-          const img = new Image();
-          img.onerror = function() { reject(new Error("Decode failed")); };
-          img.onload = function() { finishFromImg(img, null); };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function handleFilesSequential(files) {
-      if (!files || files.length === 0) return;
-      hideStatus();
-      document.getElementById("scanBadge").classList.add("hidden");
-
-      for (let i = 0; i < files.length; i++) {
-        try {
-          const item = await compressSingleFile(files[i]);
-          photoQueue.push(item);
-          renderPhotoStrip();
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+          if (cleanupFn) cleanupFn();
+          resolve({
+            name: file.name || "Photo",
+            dataUrl: dataUrl,
+            base64Data: dataUrl.split(",")[1],
+            mimeType: "image/jpeg"
+          });
         } catch (err) {
-          showStatus("Could not process photo #" + (i + 1) + ". Please use JPG or PNG.", true);
+          if (cleanupFn) cleanupFn();
+          reject(err);
         }
-      }
-    }
-
-    function renderPhotoStrip() {
-      const strip = document.getElementById("photoStrip");
-      const area = document.getElementById("stripArea");
-      const revBtn = document.getElementById("revOrderBtn");
-      if (photoQueue.length === 0) {
-        area.classList.add("hidden");
-        return;
-      }
-      area.classList.remove("hidden");
-      revBtn.classList.toggle("hidden", photoQueue.length < 2);
-
-      strip.innerHTML = photoQueue.map(function(p, idx) {
-        const disL = (idx === 0) ? "disabled" : "";
-        const disR = (idx === photoQueue.length - 1) ? "disabled" : "";
-        return '<div class="thumb-card">' +
-          '<button type="button" class="thumb-del" onclick="removePhoto(' + idx + ')">✕</button>' +
-          '<img src="' + p.dataUrl + '" alt="Page ' + (idx + 1) + '">' +
-          '<div class="thumb-nav">' +
-            '<button type="button" class="nav-arr" ' + disL + ' onclick="movePhoto(' + idx + ', -1)">◀</button>' +
-            '<span>Page ' + (idx + 1) + '</span>' +
-            '<button type="button" class="nav-arr" ' + disR + ' onclick="movePhoto(' + idx + ', 1)">▶</button>' +
-          '</div>' +
-        '</div>';
-      }).join("");
-      document.getElementById("scanBtn").textContent =
-        "✨ Scan " + photoQueue.length + " Photo" + (photoQueue.length === 1 ? "" : "s") + " with AI";
-    }
-
-    function movePhoto(idx, dir) {
-      const target = idx + dir;
-      if (target < 0 || target >= photoQueue.length) return;
-      const tmp = photoQueue[idx];
-      photoQueue[idx] = photoQueue[target];
-      photoQueue[target] = tmp;
-      document.getElementById("scanBadge").classList.add("hidden");
-      renderPhotoStrip();
-    }
-
-    function reversePhotoOrder() {
-      photoQueue.reverse();
-      document.getElementById("scanBadge").classList.add("hidden");
-      renderPhotoStrip();
-    }
-
-    function removePhoto(idx) {
-      photoQueue.splice(idx, 1);
-      renderPhotoStrip();
-    }
-
-    function initRowSessionsInPlace() {
-      const hasAmAny = currentRows.some(r => r.time && hhmmToMin(r.time) < 720);
-      const hasPmAny = currentRows.some(r => r.time && hhmmToMin(r.time) >= 720);
-
-      currentRows.forEach(function(r, idx) {
-        const m = hhmmToMin(r.time);
-        if (m !== null) {
-          r.session = (m < 720) ? "AM" : "PM";
-        } else if (r.aiSession === "AM" || r.aiSession === "PM") {
-          r.session = r.aiSession;
-        } else if (idx > 0 && currentRows[idx - 1].session) {
-          r.session = currentRows[idx - 1].session;
-        } else {
-          r.session = (!hasAmAny && hasPmAny) ? "PM" : "AM";
-        }
-      });
-    }
-
-    function refreshSessionInputs(forceReset) {
-      const amRows = currentRows.filter(r => r.session === "AM");
-      const pmRows = currentRows.filter(r => r.session === "PM");
-      const showAm = amRows.length > 0 || pmRows.length === 0;
-      const showPm = pmRows.length > 0;
-
-      document.getElementById("amStartWrap").classList.toggle("hidden", !showAm);
-      document.getElementById("amPorterWrap").classList.toggle("hidden", !showAm);
-      document.getElementById("pmStartWrap").classList.toggle("hidden", !showPm);
-      document.getElementById("pmPorterWrap").classList.toggle("hidden", !showPm);
-
-      const amTimed = amRows.filter(r => hhmmToMin(r.time) !== null)
-        .sort((a, b) => hhmmToMin(a.time) - hhmmToMin(b.time));
-      const amInp = document.getElementById("inpAmStart");
-      if (amTimed.length > 0 && (forceReset || !amInp.value)) {
-        const mins = hhmmToMin(amTimed[0].time);
-        const sMin = suggestSessionStartMin(mins);
-        amInp.value = minToHHmm(sMin);
-        document.getElementById("amStartHint").textContent = "Auto: " + (mins - sMin) + "m before " + format12h(amTimed[0].time);
-      } else if (amTimed.length === 0 && forceReset) {
-        amInp.value = "";
-      }
-
-      const pmTimed = pmRows.filter(r => hhmmToMin(r.time) !== null)
-        .sort((a, b) => hhmmToMin(a.time) - hhmmToMin(b.time));
-      const pmInp = document.getElementById("inpPmStart");
-      if (pmTimed.length > 0 && (forceReset || !pmInp.value)) {
-        const minsP = hhmmToMin(pmTimed[0].time);
-        const sMinP = suggestSessionStartMin(minsP);
-        pmInp.value = minToHHmm(sMinP);
-        document.getElementById("pmStartHint").textContent = "Auto: " + (minsP - sMinP) + "m before " + format12h(pmTimed[0].time);
-      } else if (pmTimed.length === 0 && forceReset) {
-        pmInp.value = "";
-      }
-    }
-
-    async function runAiScan() {
-      if (photoQueue.length === 0) return;
-      hideStatus();
-      const btn = document.getElementById("scanBtn");
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span> Scanning ' + photoQueue.length + ' page(s)...';
-
-      const batchPayload = photoQueue.map(p => ({ base64Data: p.base64Data, mimeType: p.mimeType }));
-
-      try {
-        const res = await callApi("scanBatch", { photos: batchPayload });
-        btn.disabled = false;
-        btn.textContent = "🔄 Re-Scan " + photoQueue.length + " Photo(s)";
-        document.getElementById("scanBadge").classList.remove("hidden");
-
-        document.getElementById("inpDate").value = res.date || "";
-        updateTargetWorkbookHint();
-
-        const detectedAmP = res.amPorter || res.porter || "";
-        const detectedPmP = res.pmPorter || detectedAmP;
-        document.getElementById("inpAmPorter").value = detectedAmP;
-        document.getElementById("inpPmPorter").value = detectedPmP;
-
-        document.getElementById("amStampHint").textContent = (res.amStampRaw || res.stampRaw)
-          ? ("Stamp: " + (res.amStampRaw || res.stampRaw))
-          : "Aligns Col E with Col L";
-
-        const pmHintEl = document.getElementById("pmStampHint");
-        if (pmHintEl) {
-          pmHintEl.textContent = res.pmStampRaw
-            ? ("Stamp: " + res.pmStampRaw)
-            : (res.pmPorter ? ("Detected: " + res.pmPorter) : "No separate PM stamp seen — verify porter");
-        }
-
-        currentRows = (res.rows || []).map(function(r) {
-          return {
-            page: r.page || 1,
-            unit: r.unit || "",
-            weightKg: (r.weightKg !== undefined && r.weightKg !== null) ? String(r.weightKg) : "",
-            time: r.time || "",
-            aiSession: r.aiSession || "",
-            session: "AM",
-            manualSession: false,
-            note: r.note || ""
-          };
-        });
-
-        initRowSessionsInPlace();
-        refreshSessionInputs(true);
-
-        const skipDiv = document.getElementById("skippedInfo");
-        if (res.skippedUnits && res.skippedUnits.length > 0) {
-          skipDiv.textContent = "Skipped " + res.skippedUnits.length + " row(s) without TOTAL KG CLI (" + res.skippedUnits.join(", ") + ")";
-          skipDiv.classList.remove("hidden");
-        } else {
-          skipDiv.classList.add("hidden");
-        }
-
-        renderRows();
-        document.getElementById("reviewSection").classList.remove("hidden");
-        document.getElementById("footerBar").classList.remove("hidden");
-      } catch (err) {
-        btn.disabled = false;
-        btn.textContent = "✨ Scan " + photoQueue.length + " Photo(s) with AI";
-        showStatus(err.message || String(err), true);
-      }
-    }
-
-    function suggestSessionStartMin(firstMin) {
-      const rem = firstMin % 10;
-      const start = (rem >= 3) ? (firstMin - rem) : (firstMin - rem - 5);
-      return Math.max(0, start);
-    }
-
-    function hhmmToMin(hhmm) {
-      if (!hhmm || hhmm.indexOf(":") === -1) return null;
-      const p = hhmm.split(":").map(Number);
-      if (isNaN(p[0]) || isNaN(p[1])) return null;
-      return p[0] * 60 + p[1];
-    }
-
-    function minToHHmm(total) {
-      const h = Math.floor(total / 60) % 24;
-      const m = total % 60;
-      return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
-    }
-
-    function format12h(hhmm) {
-      const m = hhmmToMin(hhmm);
-      if (m === null) return "";
-      let h = Math.floor(m / 60), min = m % 60;
-      const ap = h >= 12 ? "PM" : "AM";
-      h = h % 12; if (h === 0) h = 12;
-      return h + ":" + (min < 10 ? "0" : "") + min + " " + ap;
-    }
-
-    function formatDur(diffMins) {
-      if (diffMins === null || diffMins < 0) return "-";
-      const h = Math.floor(diffMins / 60);
-      const m = diffMins % 60;
-      return h + ":" + (m < 10 ? "0" : "") + m;
-    }
-
-    function formatDmyFromIso(isoStr) {
-      const p = String(isoStr || "").split("-");
-      return (p.length === 3) ? (p[2] + "/" + p[1] + "/" + p[0]) : isoStr;
-    }
-
-    function renderRows() {
-      refreshSessionInputs(false);
-      const list = document.getElementById("rowsList");
-      list.innerHTML = "";
-
-      currentRows.forEach(function(r, idx) {
-        const div = document.createElement("div");
-        div.id = "row_card_" + idx;
-        div.className = "row-item" + (!r.time ? " missing-time" : "");
-        const sessCls = (r.session === "PM") ? "sess-btn pm" : "sess-btn";
-        const pageLbl = r.page ? ("Page " + r.page + " • #" + (idx + 1)) : ("Row #" + (idx + 1));
-
-        div.innerHTML =
-          '<div class="row-meta">' +
-            '<span>' + esc(pageLbl) + '</span>' +
-            '<button type="button" id="sess_' + idx + '" class="' + sessCls + '" onclick="toggleRowSession(' + idx + ')">' +
-              (r.session === "PM" ? "🌤️ PM" : "☀️ AM") +
-            '</button>' +
-          '</div>' +
-          '<div class="row-grid">' +
-            '<input type="text" enterkeyhint="done" value="' + esc(r.unit) + '" placeholder="UNIT/CLINIC/WARD" oninput="updateRow(' + idx + ', \'unit\', this.value)">' +
-            '<input type="text" inputmode="decimal" enterkeyhint="done" value="' + esc(r.weightKg) + '" placeholder="kg" oninput="updateRow(' + idx + ', \'weightKg\', this.value)">' +
-            '<input type="time" value="' + esc(r.time) + '" onchange="updateRow(' + idx + ', \'time\', this.value)">' +
-            '<div class="dur-box" id="dur_' + idx + '">-</div>' +
-            '<button type="button" class="icon-btn" title="Remove" onclick="removeRow(' + idx + ')">✕</button>' +
-          '</div>' +
-          (r.note ? '<div class="row-note">⚠️ ' + esc(r.note) + '</div>' : '') +
-          '<div id="tmsg_' + idx + '" class="row-note' + (r.time ? ' hidden' : '') + '">⏱️ TIME blank — tap to fill or leave blank</div>';
-
-        list.appendChild(div);
-      });
-      recalcDurations();
-    }
-
-    function updateRow(idx, field, val) {
-      const r = currentRows[idx];
-      if (!r) return;
-
-      if (field === "weightKg") {
-        r.weightKg = String(val || "").replace(",", ".");
-      } else if (field === "unit") {
-        r.unit = String(val || "").toUpperCase();
-      } else if (field === "time") {
-        r.time = val;
-        const m = hhmmToMin(val);
-        if (m !== null && !r.manualSession) {
-          r.session = (m < 720) ? "AM" : "PM";
-          const sBtn = document.getElementById("sess_" + idx);
-          if (sBtn) {
-            sBtn.className = (r.session === "PM") ? "sess-btn pm" : "sess-btn";
-            sBtn.textContent = (r.session === "PM") ? "🌤️ PM" : "☀️ AM";
-          }
-        }
-        const card = document.getElementById("row_card_" + idx);
-        if (card) card.classList.toggle("missing-time", !val);
-        const tmsg = document.getElementById("tmsg_" + idx);
-        if (tmsg) tmsg.classList.toggle("hidden", Boolean(val));
-        refreshSessionInputs(false);
-      }
-      recalcDurations();
-    }
-
-    function toggleRowSession(idx) {
-      const r = currentRows[idx];
-      if (!r) return;
-      r.session = (r.session === "PM") ? "AM" : "PM";
-      r.manualSession = true;
-      const sBtn = document.getElementById("sess_" + idx);
-      if (sBtn) {
-        sBtn.className = (r.session === "PM") ? "sess-btn pm" : "sess-btn";
-        sBtn.textContent = (r.session === "PM") ? "🌤️ PM" : "☀️ AM";
-      }
-      refreshSessionInputs(false);
-      recalcDurations();
-    }
-
-    function manualSortRows() {
-      currentRows.sort(function(a, b) {
-        if (a.session !== b.session) return a.session === "AM" ? -1 : 1;
-        const ma = hhmmToMin(a.time), mb = hhmmToMin(b.time);
-        if (ma !== null && mb !== null) return ma - mb;
-        if (ma !== null) return -1;
-        if (mb !== null) return 1;
-        return 0;
-      });
-      renderRows();
-    }
-
-    function addBlankRow() {
-      const defSess = (currentRows.length > 0) ? currentRows[currentRows.length - 1].session : "AM";
-      currentRows.push({ page: "", unit: "", weightKg: "", time: "", session: defSess, manualSession: false, note: "" });
-      renderRows();
-    }
-
-    function removeRow(idx) {
-      currentRows.splice(idx, 1);
-      renderRows();
-    }
-
-    function recalcDurations() {
-      const amStartMin = hhmmToMin(document.getElementById("inpAmStart").value);
-      const pmStartMin = hhmmToMin(document.getElementById("inpPmStart").value);
-      let totalKg = 0;
-
-      const durMap = {};
-      currentRows.forEach(function(r, idx) {
-        totalKg += parseKgVal(r.weightKg);
-        durMap[idx] = "-";
-      });
-
-      ["AM", "PM"].forEach(function(sess) {
-        const startM = (sess === "AM") ? amStartMin : pmStartMin;
-        const timed = currentRows
-          .map((r, idx) => ({ idx: idx, min: hhmmToMin(r.time), sess: r.session }))
-          .filter(x => x.sess === sess && x.min !== null)
-          .sort((a, b) => (a.min !== b.min) ? (a.min - b.min) : (a.idx - b.idx));
-
-        timed.forEach(function(item, tIdx) {
-          const prevM = (tIdx === 0) ? startM : timed[tIdx - 1].min;
-          if (prevM !== null) {
-            durMap[item.idx] = formatDur(Math.max(0, item.min - prevM));
-          }
-        });
-      });
-
-      currentRows.forEach(function(_, idx) {
-        const el = document.getElementById("dur_" + idx);
-        if (el) el.textContent = durMap[idx];
-      });
-
-      const n = currentRows.length;
-      document.getElementById("rowsSummaryTitle").textContent =
-        "3. EXTRACTED (" + n + " UNIT/CLINIC/WARD — " + totalKg.toFixed(1) + " kg)";
-      document.getElementById("pushBtn").textContent =
-        "Review & Push " + n + " Row" + (n === 1 ? "" : "s") + " to Sheet 2";
-    }
-
-    function closeConfirmPushModal() {
-      document.getElementById("confirmPushModal").classList.add("hidden");
-    }
-
-    function confirmAndPush() {
-      if (document.activeElement && typeof document.activeElement.blur === "function") {
-        document.activeElement.blur();
-      }
-      hideStatus();
-
-      const dateVal = document.getElementById("inpDate").value;
-      if (!dateVal) {
-        showStatus("Please select a Date first.", true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
-
-      const rawOtherInput = String(document.getElementById("inpCallerOther").value || "").trim();
-      if (otherCallerEnabled && !rawOtherInput) {
-        showStatus("Please specify the LLS Porter name(s) under Others, or tap + Others again to deselect it.", true);
-        document.getElementById("inpCallerOther").focus();
-        return;
-      }
-      const callerVal = getFormattedCallerValue();
-
-      const validRows = currentRows
-        .map(r => ({
-          unit: String(r.unit || "").trim().toUpperCase(),
-          weightKg: parseKgVal(r.weightKg),
-          time: r.time || "",
-          session: r.session || "AM",
-          note: r.note || ""
-        }))
-        .filter(r => r.unit !== "" || r.weightKg > 0);
-
-      if (validRows.length === 0) {
-        showStatus("Please add at least one Linen row.", true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
-
-      const amP = document.getElementById("inpAmPorter").value;
-      const pmP = document.getElementById("inpPmPorter").value;
-      const totalKg = validRows.reduce((s, r) => s + r.weightKg, 0);
-      const amCount = validRows.filter(r => r.session === "AM").length;
-      const pmCount = validRows.filter(r => r.session === "PM").length;
-      const blankTimeCount = validRows.filter(r => !r.time).length;
-      const target = resolveBackendForDate(dateVal);
-
-      pendingPushPayload = {
-        date: dateVal,
-        amStart: document.getElementById("inpAmStart").value,
-        pmStart: document.getElementById("inpPmStart").value,
-        amPorter: amP,
-        pmPorter: pmP,
-        porter: amP || pmP,
-        caller: callerVal,
-        rows: validRows
       };
 
-      const sessParts = [];
-      if (amCount > 0) sessParts.push(amCount + " AM" + (amP ? " (" + esc(amP) + ")" : ""));
-      if (pmCount > 0) sessParts.push(pmCount + " PM" + (pmP ? " (" + esc(pmP) + ")" : ""));
-
-      let htmlSummary =
-        "<div><b>Target:</b> " + esc((target.year || "Active") + " Sheet 2") + "</div>" +
-        "<div><b>Date:</b> " + esc(formatDmyFromIso(dateVal)) + "</div>" +
-        "<div><b>Caller (Col C):</b> " + esc(callerVal || "(Blank)") + "</div>" +
-        "<div><b>Rows:</b> " + validRows.length + " UNIT/CLINIC/WARD (" + sessParts.join(" + ") + ")</div>" +
-        "<div><b>Total Net Weight:</b> " + totalKg.toFixed(1) + " kg</div>";
-
-      if (blankTimeCount > 0) {
-        htmlSummary += '<div style="color:#B45309; margin-top:6px; font-weight:600;">⚠️ ' +
-          blankTimeCount + ' row(s) still have blank TIME.</div>';
+      if (useBlobUrl) {
+        const objUrl = URL.createObjectURL(file);
+        const img = new Image();
+        const cleanup = function() { try { URL.revokeObjectURL(objUrl); } catch (e) {} };
+        img.onload = function() { finishFromImg(img, cleanup); };
+        img.onerror = function() { cleanup(); reject(new Error("Unsupported image format")); };
+        img.src = objUrl;
+        return;
       }
 
-      document.getElementById("confirmPushSummary").innerHTML = htmlSummary;
-      const yesBtn = document.getElementById("yesPushBtn");
-      yesBtn.disabled = true;
-      document.getElementById("confirmPushModal").classList.remove("hidden");
+      const reader = new FileReader();
+      reader.onerror = function() { reject(new Error("Read failed")); };
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onerror = function() { reject(new Error("Decode failed")); };
+        img.onload = function() { finishFromImg(img, null); };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
 
-      setTimeout(function() { yesBtn.disabled = false; }, 350);
-    }
+  async function handleFilesSequential(files) {
+    if (!files || files.length === 0) return;
+    hideStatus();
+    document.getElementById("scanBadge").classList.add("hidden");
 
-    async function executeConfirmedPush() {
-      if (!pendingPushPayload) return;
-      closeConfirmPushModal();
-
-      const btn = document.getElementById("pushBtn");
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span> Pushing to Sheet 2...';
-
+    for (let i = 0; i < files.length; i++) {
       try {
-        const res = await callApi("pushRows", { payload: pendingPushPayload }, pendingPushPayload.date);
-        btn.disabled = false;
-        btn.textContent = "✅ Pushed! Push Again?";
-        const expTxt = res.expandedRows > 0 ? (" (auto-added " + res.expandedRows + " row(s))") : "";
-        showStatus(
-          "✅ Inserted " + res.count + " Linen row(s) [" + res.sessions + "] (" + res.totalKg.toFixed(1) + " kg) into '" +
-          res.tabName + "'" + expTxt + " (" + res.spreadsheetName + ") for " + res.dateLabel + ".",
-          false
-        );
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        const item = await compressSingleFile(files[i]);
+        photoQueue.push(item);
+        renderPhotoStrip();
       } catch (err) {
-        btn.disabled = false;
-        recalcDurations();
-        showStatus("❌ " + (err.message || String(err)), true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        showStatus("Could not process photo #" + (i + 1) + ". Please use JPG or PNG.", true);
       }
     }
+  }
 
-    function closeInstallModal(ev) { if (ev.target.id === "installModal") ev.target.classList.add("hidden"); }
-    function showStatus(msg, isErr) {
-      const box = document.getElementById("statusBox");
-      box.textContent = msg;
-      box.className = "status-box " + (isErr ? "status-err" : "status-ok");
-      box.style.display = "block";
+  function renderPhotoStrip() {
+    const strip = document.getElementById("photoStrip");
+    const area = document.getElementById("stripArea");
+    const revBtn = document.getElementById("revOrderBtn");
+    if (photoQueue.length === 0) {
+      area.classList.add("hidden");
+      return;
     }
-    function hideStatus() { document.getElementById("statusBox").style.display = "none"; }
-    function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+    area.classList.remove("hidden");
+    revBtn.classList.toggle("hidden", photoQueue.length < 2);
 
-    // --- SCROLL-UNLOCK GUARDS (MOBILE & DESKTOP WHEEL) ---
-    (function initScrollUnlockGuards() {
-      document.addEventListener("wheel", function() {
-        const el = document.activeElement;
-        if (el && (el.type === "number" || el.type === "time" || el.type === "date")) {
-          el.blur();
-        }
-      }, { passive: true });
+    strip.innerHTML = photoQueue.map(function(p, idx) {
+      const disL = (idx === 0) ? "disabled" : "";
+      const disR = (idx === photoQueue.length - 1) ? "disabled" : "";
+      return '<div class="thumb-card">' +
+        '<button type="button" class="thumb-del" onclick="removePhoto(' + idx + ')">✕</button>' +
+        '<img src="' + p.dataUrl + '" alt="Page ' + (idx + 1) + '">' +
+        '<div class="thumb-nav">' +
+          '<button type="button" class="nav-arr" ' + disL + ' onclick="movePhoto(' + idx + ', -1)">◀</button>' +
+          '<span>Page ' + (idx + 1) + '</span>' +
+          '<button type="button" class="nav-arr" ' + disR + ' onclick="movePhoto(' + idx + ', 1)">▶</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+    document.getElementById("scanBtn").textContent =
+      "✨ Scan " + photoQueue.length + " Photo" + (photoQueue.length === 1 ? "" : "s") + " with AI";
+  }
 
-      document.addEventListener("keydown", function(e) {
-        if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") {
-          if (e.target.id === "inpPin") savePinAndConnect();
-          else e.target.blur();
-        }
+  function movePhoto(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= photoQueue.length) return;
+    const tmp = photoQueue[idx];
+    photoQueue[idx] = photoQueue[target];
+    photoQueue[target] = tmp;
+    document.getElementById("scanBadge").classList.add("hidden");
+    renderPhotoStrip();
+  }
+
+  function reversePhotoOrder() {
+    photoQueue.reverse();
+    document.getElementById("scanBadge").classList.add("hidden");
+    renderPhotoStrip();
+  }
+
+  function removePhoto(idx) {
+    photoQueue.splice(idx, 1);
+    renderPhotoStrip();
+  }
+
+  function initRowSessionsInPlace() {
+    const hasAmAny = currentRows.some(r => r.time && hhmmToMin(r.time) < LINEN_PM_CUTOFF_MIN);
+    const hasPmAny = currentRows.some(r => r.time && hhmmToMin(r.time) >= LINEN_PM_CUTOFF_MIN);
+
+    currentRows.forEach(function(r, idx) {
+      const m = hhmmToMin(r.time);
+      if (m !== null) {
+        r.session = (m < LINEN_PM_CUTOFF_MIN) ? "AM" : "PM";
+      } else if (r.aiSession === "AM" || r.aiSession === "PM") {
+        r.session = r.aiSession;
+      } else if (idx > 0 && currentRows[idx - 1].session) {
+        r.session = currentRows[idx - 1].session;
+      } else {
+        r.session = (!hasAmAny && hasPmAny) ? "PM" : "AM";
+      }
+    });
+  }
+
+  function refreshSessionInputs(forceReset) {
+    const amRows = currentRows.filter(r => r.session === "AM");
+    const pmRows = currentRows.filter(r => r.session === "PM");
+    const showAm = amRows.length > 0 || pmRows.length === 0;
+    const showPm = pmRows.length > 0;
+
+    document.getElementById("amStartWrap").classList.toggle("hidden", !showAm);
+    document.getElementById("amPorterWrap").classList.toggle("hidden", !showAm);
+    document.getElementById("pmStartWrap").classList.toggle("hidden", !showPm);
+    document.getElementById("pmPorterWrap").classList.toggle("hidden", !showPm);
+
+    const amTimed = amRows.filter(r => hhmmToMin(r.time) !== null)
+      .sort((a, b) => hhmmToMin(a.time) - hhmmToMin(b.time));
+    const amInp = document.getElementById("inpAmStart");
+    if (amTimed.length > 0 && (forceReset || !amInp.value)) {
+      const mins = hhmmToMin(amTimed[0].time);
+      const sMin = suggestSessionStartMin(mins);
+      amInp.value = minToHHmm(sMin);
+      document.getElementById("amStartHint").textContent = "Auto: " + (mins - sMin) + "m before " + format12h(amTimed[0].time);
+    } else if (amTimed.length === 0 && forceReset) {
+      amInp.value = "";
+    }
+
+    const pmTimed = pmRows.filter(r => hhmmToMin(r.time) !== null)
+      .sort((a, b) => hhmmToMin(a.time) - hhmmToMin(b.time));
+    const pmInp = document.getElementById("inpPmStart");
+    if (pmTimed.length > 0 && (forceReset || !pmInp.value)) {
+      const minsP = hhmmToMin(pmTimed[0].time);
+      const sMinP = suggestSessionStartMin(minsP);
+      pmInp.value = minToHHmm(sMinP);
+      document.getElementById("pmStartHint").textContent = "Auto: " + (minsP - sMinP) + "m before " + format12h(pmTimed[0].time);
+    } else if (pmTimed.length === 0 && forceReset) {
+      pmInp.value = "";
+    }
+  }
+
+  async function runAiScan() {
+    if (photoQueue.length === 0) return;
+    hideStatus();
+    const btn = document.getElementById("scanBtn");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Scanning ' + photoQueue.length + ' page(s)...';
+
+    const batchPayload = photoQueue.map(p => ({ base64Data: p.base64Data, mimeType: p.mimeType }));
+
+    try {
+      const res = await callApi("scanBatch", { photos: batchPayload });
+      btn.disabled = false;
+      btn.textContent = "🔄 Re-Scan " + photoQueue.length + " Photo(s)";
+      document.getElementById("scanBadge").classList.remove("hidden");
+
+      document.getElementById("inpDate").value = res.date || "";
+      updateTargetWorkbookHint();
+
+      const detectedAmP = res.amPorter || res.porter || "";
+      const detectedPmP = res.pmPorter || detectedAmP;
+      document.getElementById("inpAmPorter").value = detectedAmP;
+      document.getElementById("inpPmPorter").value = detectedPmP;
+
+      document.getElementById("amStampHint").textContent = (res.amStampRaw || res.stampRaw)
+        ? ("Stamp: " + (res.amStampRaw || res.stampRaw))
+        : "Aligns Col E with Col L";
+
+      const pmHintEl = document.getElementById("pmStampHint");
+      if (pmHintEl) {
+        pmHintEl.textContent = res.pmStampRaw
+          ? ("Stamp: " + res.pmStampRaw)
+          : (res.pmPorter ? ("Detected: " + res.pmPorter) : "No separate PM stamp seen — verify porter");
+      }
+
+      currentRows = (res.rows || []).map(function(r) {
+        return {
+          page: r.page || 1,
+          unit: r.unit || "",
+          weightKg: (r.weightKg !== undefined && r.weightKg !== null) ? String(r.weightKg) : "",
+          time: r.time || "",
+          aiSession: r.aiSession || "",
+          session: "AM",
+          manualSession: false,
+          note: r.note || ""
+        };
       });
 
-      let touchStartY = 0;
-      document.addEventListener("touchstart", function(e) {
-        if (e.touches && e.touches.length === 1) touchStartY = e.touches[0].clientY;
-      }, { passive: true });
+      initRowSessionsInPlace();
+      refreshSessionInputs(true);
 
-      document.addEventListener("touchmove", function(e) {
-        if (!e.touches || e.touches.length !== 1) return;
-        if (Math.abs(e.touches[0].clientY - touchStartY) > 10) {
-          const el = document.activeElement;
-          if (el && (el.type === "time" || el.type === "date" || el.tagName === "SELECT")) {
-            el.blur();
-          }
-        }
-      }, { passive: true });
-
-      if (window.visualViewport) {
-        let lastVvH = window.visualViewport.height;
-        window.visualViewport.addEventListener("resize", function() {
-          const newH = window.visualViewport.height;
-          if (newH - lastVvH > 140) {
-            const el = document.activeElement;
-            if (el && (el.tagName === "INPUT" || el.tagName === "SELECT") && el.type !== "file") {
-              el.blur();
-            }
-          }
-          lastVvH = newH;
-        });
+      const skipDiv = document.getElementById("skippedInfo");
+      if (res.skippedUnits && res.skippedUnits.length > 0) {
+        skipDiv.textContent = "Skipped " + res.skippedUnits.length + " row(s) without TOTAL KG CLI (" + res.skippedUnits.join(", ") + ")";
+        skipDiv.classList.remove("hidden");
+      } else {
+        skipDiv.classList.add("hidden");
       }
-    })();
+
+      renderRows();
+      document.getElementById("reviewSection").classList.remove("hidden");
+      document.getElementById("footerBar").classList.remove("hidden");
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = "✨ Scan " + photoQueue.length + " Photo(s) with AI";
+      showStatus(err.message || String(err), true);
+    }
+  }
+
+  function suggestSessionStartMin(firstMin) {
+    const rem = firstMin % 10;
+    const start = (rem >= 3) ? (firstMin - rem) : (firstMin - rem - 5);
+    return Math.max(0, start);
+  }
+
+  function hhmmToMin(hhmm) {
+    if (!hhmm || hhmm.indexOf(":") === -1) return null;
+    const p = hhmm.split(":").map(Number);
+    if (isNaN(p[0]) || isNaN(p[1])) return null;
+    return p[0] * 60 + p[1];
+  }
+
+  function minToHHmm(total) {
+    const h = Math.floor(total / 60) % 24;
+    const m = total % 60;
+    return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+  }
+
+  function format12h(hhmm) {
+    const m = hhmmToMin(hhmm);
+    if (m === null) return "";
+    let h = Math.floor(m / 60), min = m % 60;
+    const ap = h >= 12 ? "PM" : "AM";
+    h = h % 12; if (h === 0) h = 12;
+    return h + ":" + (min < 10 ? "0" : "") + min + " " + ap;
+  }
+
+  function formatDur(diffMins) {
+    if (diffMins === null || diffMins < 0) return "-";
+    const h = Math.floor(diffMins / 60);
+    const m = diffMins % 60;
+    return h + ":" + (m < 10 ? "0" : "") + m;
+  }
+
+  function formatDmyFromIso(isoStr) {
+    const p = String(isoStr || "").split("-");
+    return (p.length === 3) ? (p[2] + "/" + p[1] + "/" + p[0]) : isoStr;
+  }
+
+  function renderRows() {
+    refreshSessionInputs(false);
+    const list = document.getElementById("rowsList");
+    list.innerHTML = "";
+
+    currentRows.forEach(function(r, idx) {
+      const div = document.createElement("div");
+      div.id = "row_card_" + idx;
+      div.className = "row-item" + (!r.time ? " missing-time" : "");
+      const sessCls = (r.session === "PM") ? "sess-btn pm" : "sess-btn";
+      const pageLbl = r.page ? ("Page " + r.page + " • #" + (idx + 1)) : ("Row #" + (idx + 1));
+
+      div.innerHTML =
+        '<div class="row-meta">' +
+          '<span>' + esc(pageLbl) + '</span>' +
+          '<button type="button" id="sess_' + idx + '" class="' + sessCls + '" onclick="toggleRowSession(' + idx + ')">' +
+            (r.session === "PM" ? "🌤️ PM" : "☀️ AM") +
+          '</button>' +
+        '</div>' +
+        '<div class="row-grid">' +
+          '<input type="text" enterkeyhint="done" value="' + esc(r.unit) + '" placeholder="UNIT/CLINIC/WARD" oninput="updateRow(' + idx + ', \'unit\', this.value)">' +
+          '<input type="text" inputmode="decimal" enterkeyhint="done" value="' + esc(r.weightKg) + '" placeholder="kg" oninput="updateRow(' + idx + ', \'weightKg\', this.value)">' +
+          '<input type="time" value="' + esc(r.time) + '" onchange="updateRow(' + idx + ', \'time\', this.value)">' +
+          '<div class="dur-box" id="dur_' + idx + '">-</div>' +
+          '<button type="button" class="icon-btn" title="Remove" onclick="removeRow(' + idx + ')">✕</button>' +
+        '</div>' +
+        (r.note ? '<div class="row-note">⚠️ ' + esc(r.note) + '</div>' : '') +
+        '<div id="tmsg_' + idx + '" class="row-note' + (r.time ? ' hidden' : '') + '">⏱️ TIME blank — tap to fill or leave blank</div>';
+
+      list.appendChild(div);
+    });
+    recalcDurations();
+  }
+
+  function updateRow(idx, field, val) {
+    const r = currentRows[idx];
+    if (!r) return;
+
+    if (field === "weightKg") {
+      r.weightKg = String(val || "").replace(",", ".");
+    } else if (field === "unit") {
+      r.unit = String(val || "").toUpperCase();
+    } else if (field === "time") {
+      r.time = val;
+      const m = hhmmToMin(val);
+      if (m !== null && !r.manualSession) {
+        r.session = (m < LINEN_PM_CUTOFF_MIN) ? "AM" : "PM";
+        const sBtn = document.getElementById("sess_" + idx);
+        if (sBtn) {
+          sBtn.className = (r.session === "PM") ? "sess-btn pm" : "sess-btn";
+          sBtn.textContent = (r.session === "PM") ? "🌤️ PM" : "☀️ AM";
+        }
+      }
+      const card = document.getElementById("row_card_" + idx);
+      if (card) card.classList.toggle("missing-time", !val);
+      const tmsg = document.getElementById("tmsg_" + idx);
+      if (tmsg) tmsg.classList.toggle("hidden", Boolean(val));
+      refreshSessionInputs(false);
+    }
+    recalcDurations();
+  }
+
+  function toggleRowSession(idx) {
+    const r = currentRows[idx];
+    if (!r) return;
+    r.session = (r.session === "PM") ? "AM" : "PM";
+    r.manualSession = true;
+    const sBtn = document.getElementById("sess_" + idx);
+    if (sBtn) {
+      sBtn.className = (r.session === "PM") ? "sess-btn pm" : "sess-btn";
+      sBtn.textContent = (r.session === "PM") ? "🌤️ PM" : "☀️ AM";
+    }
+    refreshSessionInputs(false);
+    recalcDurations();
+  }
+
+  function manualSortRows() {
+    currentRows.sort(function(a, b) {
+      if (a.session !== b.session) return a.session === "AM" ? -1 : 1;
+      const ma = hhmmToMin(a.time), mb = hhmmToMin(b.time);
+      if (ma !== null && mb !== null) return ma - mb;
+      if (ma !== null) return -1;
+      if (mb !== null) return 1;
+      return 0;
+    });
+    renderRows();
+  }
+
+  function addBlankRow() {
+    const defSess = (currentRows.length > 0) ? currentRows[currentRows.length - 1].session : "AM";
+    currentRows.push({ page: "", unit: "", weightKg: "", time: "", session: defSess, manualSession: false, note: "" });
+    renderRows();
+  }
+
+  function removeRow(idx) {
+    currentRows.splice(idx, 1);
+    renderRows();
+  }
+
+  function recalcDurations() {
+    const amStartMin = hhmmToMin(document.getElementById("inpAmStart").value);
+    const pmStartMin = hhmmToMin(document.getElementById("inpPmStart").value);
+    let totalKg = 0;
+
+    const durMap = {};
+    currentRows.forEach(function(r, idx) {
+      totalKg += parseKgVal(r.weightKg);
+      durMap[idx] = "-";
+    });
+
+    ["AM", "PM"].forEach(function(sess) {
+      const startM = (sess === "AM") ? amStartMin : pmStartMin;
+      const timed = currentRows
+        .map((r, idx) => ({ idx: idx, min: hhmmToMin(r.time), sess: r.session }))
+        .filter(x => x.sess === sess && x.min !== null)
+        .sort((a, b) => (a.min !== b.min) ? (a.min - b.min) : (a.idx - b.idx));
+
+      timed.forEach(function(item, tIdx) {
+        const prevM = (tIdx === 0) ? startM : timed[tIdx - 1].min;
+        if (prevM !== null) {
+          durMap[item.idx] = formatDur(Math.max(0, item.min - prevM));
+        }
+      });
+    });
+
+    currentRows.forEach(function(_, idx) {
+      const el = document.getElementById("dur_" + idx);
+      if (el) el.textContent = durMap[idx];
+    });
+
+    const n = currentRows.length;
+    document.getElementById("rowsSummaryTitle").textContent =
+      "3. EXTRACTED (" + n + " UNIT/CLINIC/WARD — " + totalKg.toFixed(1) + " kg)";
+    document.getElementById("pushBtn").textContent =
+      "Review & Push " + n + " Row" + (n === 1 ? "" : "s") + " to Sheet 2";
+  }
+
+  function closeConfirmPushModal() {
+    document.getElementById("confirmPushModal").classList.add("hidden");
+  }
+
+  function confirmAndPush() {
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
+    hideStatus();
+
+    const dateVal = document.getElementById("inpDate").value;
+    if (!dateVal) {
+      showStatus("Please select a Date first.", true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const rawOtherInput = String(document.getElementById("inpCallerOther").value || "").trim();
+    if (otherCallerEnabled && !rawOtherInput) {
+      showStatus("Please specify the LLS Porter name(s) under Others, or tap + Others again to deselect it.", true);
+      document.getElementById("inpCallerOther").focus();
+      return;
+    }
+    const callerVal = getFormattedCallerValue();
+
+    const validRows = currentRows
+      .map(r => ({
+        unit: String(r.unit || "").trim().toUpperCase(),
+        weightKg: parseKgVal(r.weightKg),
+        time: r.time || "",
+        session: r.session || "AM",
+        note: r.note || ""
+      }))
+      .filter(r => r.unit !== "" || r.weightKg > 0);
+
+    if (validRows.length === 0) {
+      showStatus("Please add at least one Linen row.", true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const amP = document.getElementById("inpAmPorter").value;
+    const pmP = document.getElementById("inpPmPorter").value;
+    const totalKg = validRows.reduce((s, r) => s + r.weightKg, 0);
+    const amCount = validRows.filter(r => r.session === "AM").length;
+    const pmCount = validRows.filter(r => r.session === "PM").length;
+    const blankTimeCount = validRows.filter(r => !r.time).length;
+    const target = resolveBackendForDate(dateVal);
+
+    pendingPushPayload = {
+      date: dateVal,
+      amStart: document.getElementById("inpAmStart").value,
+      pmStart: document.getElementById("inpPmStart").value,
+      amPorter: amP,
+      pmPorter: pmP,
+      porter: amP || pmP,
+      caller: callerVal,
+      rows: validRows
+    };
+
+    const sessParts = [];
+    if (amCount > 0) sessParts.push(amCount + " AM" + (amP ? " (" + esc(amP) + ")" : ""));
+    if (pmCount > 0) sessParts.push(pmCount + " PM" + (pmP ? " (" + esc(pmP) + ")" : ""));
+
+    let htmlSummary =
+      "<div><b>Target:</b> " + esc((target.year || "Active") + " Sheet 2") + "</div>" +
+      "<div><b>Date:</b> " + esc(formatDmyFromIso(dateVal)) + "</div>" +
+      "<div><b>Caller (Col C):</b> " + esc(callerVal || "(Blank)") + "</div>" +
+      "<div><b>Rows:</b> " + validRows.length + " UNIT/CLINIC/WARD (" + sessParts.join(" + ") + ")</div>" +
+      "<div><b>Total Net Weight:</b> " + totalKg.toFixed(1) + " kg</div>";
+
+    if (blankTimeCount > 0) {
+      htmlSummary += '<div style="color:#B45309; margin-top:6px; font-weight:600;">⚠️ ' +
+        blankTimeCount + ' row(s) still have blank TIME.</div>';
+    }
+
+    document.getElementById("confirmPushSummary").innerHTML = htmlSummary;
+    const yesBtn = document.getElementById("yesPushBtn");
+    yesBtn.disabled = true;
+    document.getElementById("confirmPushModal").classList.remove("hidden");
+
+    setTimeout(function() { yesBtn.disabled = false; }, 350);
+  }
+
+  async function executeConfirmedPush() {
+    if (!pendingPushPayload) return;
+    closeConfirmPushModal();
+
+    const btn = document.getElementById("pushBtn");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Pushing to Sheet 2...';
+
+    try {
+      const res = await callApi("pushRows", { payload: pendingPushPayload }, pendingPushPayload.date);
+      btn.disabled = false;
+      btn.textContent = "✅ Pushed! Push Again?";
+      const expTxt = res.expandedRows > 0 ? (" (auto-added " + res.expandedRows + " row(s))") : "";
+      showStatus(
+        "✅ Inserted " + res.count + " Linen row(s) [" + res.sessions + "] (" + res.totalKg.toFixed(1) + " kg) into '" +
+        res.tabName + "'" + expTxt + " (" + res.spreadsheetName + ") for " + res.dateLabel + ".",
+        false
+      );
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      btn.disabled = false;
+      recalcDurations();
+      showStatus("❌ " + (err.message || String(err)), true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function closeInstallModal(ev) { if (ev.target.id === "installModal") ev.target.classList.add("hidden"); }
+  function showStatus(msg, isErr) {
+    const box = document.getElementById("statusBox");
+    box.textContent = msg;
+    box.className = "status-box " + (isErr ? "status-err" : "status-ok");
+    box.style.display = "block";
+  }
+  function hideStatus() { document.getElementById("statusBox").style.display = "none"; }
+  function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+
+  (function initScrollUnlockGuards() {
+    document.addEventListener("wheel", function() {
+      const el = document.activeElement;
+      if (el && (el.type === "number" || el.type === "time" || el.type === "date")) el.blur();
+    }, { passive: true });
+
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") {
+        if (e.target.id === "inpPin") savePinAndConnect();
+        else e.target.blur();
+      }
+    });
+
+    let touchStartY = 0;
+    document.addEventListener("touchstart", function(e) {
+      if (e.touches && e.touches.length === 1) touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener("touchmove", function(e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      if (Math.abs(e.touches[0].clientY - touchStartY) > 10) {
+        const el = document.activeElement;
+        if (el && (el.type === "time" || el.type === "date" || el.tagName === "SELECT")) el.blur();
+      }
+    }, { passive: true });
+
+    if (window.visualViewport) {
+      let lastVvH = window.visualViewport.height;
+      window.visualViewport.addEventListener("resize", function() {
+        const newH = window.visualViewport.height;
+        if (newH - lastVvH > 140) {
+          const el = document.activeElement;
+          if (el && (el.tagName === "INPUT" || el.tagName === "SELECT") && el.type !== "file") el.blur();
+        }
+        lastVvH = newH;
+      });
+    }
+  })();
   </script>
 </body>
 </html>
