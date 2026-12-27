@@ -445,6 +445,17 @@
       }
     }
 
+    document.getElementById("cameraInput").addEventListener("change", function(evt) {
+      const selected = Array.from(evt.target.files || []);
+      evt.target.value = "";
+      handleFilesSequential(selected);
+    });
+    document.getElementById("galleryInput").addEventListener("change", function(evt) {
+      const selected = Array.from(evt.target.files || []);
+      evt.target.value = "";
+      handleFilesSequential(selected);
+    });
+    
     function compressSingleFile(file) {
       return new Promise(function(resolve, reject) {
         const reader = new FileReader();
