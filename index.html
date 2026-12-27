@@ -678,19 +678,13 @@
   }
 
   function initRowSessionsInPlace() {
-    const hasAmAny = currentRows.some(r => r.time && hhmmToMin(r.time) < LINEN_PM_CUTOFF_MIN);
-    const hasPmAny = currentRows.some(r => r.time && hhmmToMin(r.time) >= LINEN_PM_CUTOFF_MIN);
-
     currentRows.forEach(function(r, idx) {
-      const m = hhmmToMin(r.time);
-      if (m !== null) {
-        r.session = (m < LINEN_PM_CUTOFF_MIN) ? "AM" : "PM";
-      } else if (r.aiSession === "AM" || r.aiSession === "PM") {
+      if (r.aiSession === "AM" || r.aiSession === "PM") {
         r.session = r.aiSession;
       } else if (idx > 0 && currentRows[idx - 1].session) {
         r.session = currentRows[idx - 1].session;
       } else {
-        r.session = (!hasAmAny && hasPmAny) ? "PM" : "AM";
+        r.session = "AM";
       }
     });
   }
@@ -883,15 +877,6 @@
       r.unit = String(val || "").toUpperCase();
     } else if (field === "time") {
       r.time = val;
-      const m = hhmmToMin(val);
-      if (m !== null && !r.manualSession) {
-        r.session = (m < LINEN_PM_CUTOFF_MIN) ? "AM" : "PM";
-        const sBtn = document.getElementById("sess_" + idx);
-        if (sBtn) {
-          sBtn.className = (r.session === "PM") ? "sess-btn pm" : "sess-btn";
-          sBtn.textContent = (r.session === "PM") ? "🌤️ PM" : "☀️ AM";
-        }
-      }
       const card = document.getElementById("row_card_" + idx);
       if (card) card.classList.toggle("missing-time", !val);
       const tmsg = document.getElementById("tmsg_" + idx);
@@ -900,7 +885,6 @@
     }
     recalcDurations();
   }
-
   function toggleRowSession(idx) {
     const r = currentRows[idx];
     if (!r) return;
