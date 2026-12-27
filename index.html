@@ -57,8 +57,10 @@
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 700; cursor: pointer; width: 100%; }
     .btn-primary { background: var(--blue); color: #FFF; }
     .btn-green { background: var(--green); color: #FFF; }
+    .btn-danger-outline { background: #FEF2F2; color: var(--red); border: 1px solid #FECACA; padding: 10px 14px; font-size: 13px; }
     .btn-outline { background: #FFF; color: var(--navy); border: 1px solid var(--border); padding: 7px 10px; font-size: 11px; width: auto; border-radius: 8px; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .scan-actions { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .field label { display: block; font-size: 11px; font-weight: 700; color: var(--slate); margin-bottom: 4px; }
     .field input, .field select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #FFF; color: #0F172A; }
@@ -139,8 +141,9 @@
           <button type="button" id="revOrderBtn" class="btn btn-outline hidden" onclick="reversePhotoOrder()">⇄ Reverse Order</button>
         </div>
         <div id="photoStrip" class="strip"></div>
-        <div style="margin-top: 10px;">
+        <div class="scan-actions">
           <button type="button" id="scanBtn" class="btn btn-primary" onclick="runAiScan()">✨ Scan All Photos with AI</button>
+          <button type="button" id="resetBtn" class="btn btn-danger-outline" onclick="resetScanner()">🗑️ Reset</button>
         </div>
       </div>
     </div>
@@ -157,7 +160,17 @@
           </div>
           <div class="field">
             <label>CALLER / PEMOHON (COL C)</label>
-            <input id="inpCaller" type="text" enterkeyhint="done" placeholder="Leave blank (manual)">
+            <select id="inpCallerSelect" onchange="handleCallerChange()">
+              <option value="">-- Leave Blank --</option>
+              <option value="LLS PORTER SARA">Sara</option>
+              <option value="LLS PORTER FREDO">Fredo</option>
+              <option value="LLS PORTER ELVEN">Elven</option>
+              <option value="OTHER">Others: (please specify)</option>
+            </select>
+            <div id="callerOtherWrap" class="hidden" style="margin-top:6px;">
+              <input id="inpCallerOther" type="text" enterkeyhint="done" placeholder="Specify LLS Porter name..." oninput="updateCallerPreviewHint()">
+            </div>
+            <div id="callerHint" class="hint">Sheet 2 Col C: Blank</div>
           </div>
 
           <div id="amStartWrap" class="field">
@@ -340,6 +353,83 @@
       document.getElementById("inpPmPorter").innerHTML = opts;
     }
     populatePorterSelects(DEFAULT_PORTERS);
+
+    function handleCallerChange() {
+      const sel = document.getElementById("inpCallerSelect").value;
+      const otherWrap = document.getElementById("callerOtherWrap");
+      const isOther = (sel === "OTHER");
+      otherWrap.classList.toggle("hidden", !isOther);
+      if (isOther) {
+        const inp = document.getElementById("inpCallerOther");
+        if (inp) inp.focus();
+      }
+      updateCallerPreviewHint();
+    }
+
+    function getFormattedCallerValue() {
+      const sel = document.getElementById("inpCallerSelect").value;
+      if (!sel) return "";
+      if (sel !== "OTHER") return sel;
+      const custom = String(document.getElementById("inpCallerOther").value || "").trim().toUpperCase().replace(/\s+/g, " ");
+      if (!custom) return "";
+      if (/^LLS\s+PORTER\b/.test(custom)) return custom;
+      return "LLS PORTER " + custom;
+    }
+
+    function updateCallerPreviewHint() {
+      const hintEl = document.getElementById("callerHint");
+      if (!hintEl) return;
+      const sel = document.getElementById("inpCallerSelect").value;
+      const formatted = getFormattedCallerValue();
+      if (sel === "OTHER" && !formatted) {
+        hintEl.textContent = "Type name → saved as: LLS PORTER [NAME]";
+      } else {
+        hintEl.textContent = "Sheet 2 Col C: " + (formatted || "Blank");
+      }
+    }
+
+    function resetScanner() {
+      photoQueue = [];
+      currentRows = [];
+      pendingPushPayload = null;
+
+      document.getElementById("cameraInput").value = "";
+      document.getElementById("galleryInput").value = "";
+      document.getElementById("photoStrip").innerHTML = "";
+      document.getElementById("rowsList").innerHTML = "";
+
+      document.getElementById("stripArea").classList.add("hidden");
+      document.getElementById("reviewSection").classList.add("hidden");
+      document.getElementById("footerBar").classList.add("hidden");
+      document.getElementById("scanBadge").classList.add("hidden");
+      document.getElementById("skippedInfo").classList.add("hidden");
+      document.getElementById("revOrderBtn").classList.add("hidden");
+
+      const scanBtn = document.getElementById("scanBtn");
+      scanBtn.disabled = false;
+      scanBtn.textContent = "✨ Scan All Photos with AI";
+
+      document.getElementById("inpDate").value = "";
+      document.getElementById("inpAmStart").value = "";
+      document.getElementById("inpPmStart").value = "";
+      document.getElementById("inpAmPorter").value = "";
+      document.getElementById("inpPmPorter").value = "";
+      document.getElementById("inpCallerSelect").value = "";
+      document.getElementById("inpCallerOther").value = "";
+      document.getElementById("callerOtherWrap").classList.add("hidden");
+      updateCallerPreviewHint();
+
+      document.getElementById("yearRouteHint").textContent = "Auto-routes by year";
+      document.getElementById("amStartHint").textContent = "Auto: 3–10m before 1st AM";
+      document.getElementById("pmStartHint").textContent = "Auto: 3–10m before 1st PM";
+      document.getElementById("amStampHint").textContent = "Aligns Col E with Col L";
+      document.getElementById("pmStampHint").textContent = "Aligns Col E with Col L";
+      document.getElementById("pmStartWrap").classList.add("hidden");
+      document.getElementById("pmPorterWrap").classList.add("hidden");
+
+      hideStatus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
     async function postJsonOmitCookies(url, bodyObj) {
       const res = await fetch(url, {
@@ -905,6 +995,14 @@
         return;
       }
 
+      const callerSel = document.getElementById("inpCallerSelect").value;
+      const callerVal = getFormattedCallerValue();
+      if (callerSel === "OTHER" && !callerVal) {
+        showStatus("Please specify the LLS Porter name under Others (or set Caller back to Leave Blank).", true);
+        document.getElementById("inpCallerOther").focus();
+        return;
+      }
+
       const validRows = currentRows
         .map(r => ({
           unit: String(r.unit || "").trim().toUpperCase(),
@@ -936,7 +1034,7 @@
         amPorter: amP,
         pmPorter: pmP,
         porter: amP || pmP,
-        caller: document.getElementById("inpCaller").value.trim(),
+        caller: callerVal,
         rows: validRows
       };
 
@@ -947,6 +1045,7 @@
       let htmlSummary =
         "<div><b>Target:</b> " + esc((target.year || "Active") + " Sheet 2") + "</div>" +
         "<div><b>Date:</b> " + esc(formatDmyFromIso(dateVal)) + "</div>" +
+        "<div><b>Caller (Col C):</b> " + esc(callerVal || "(Blank)") + "</div>" +
         "<div><b>Rows:</b> " + validRows.length + " UNIT/CLINIC/WARD (" + sessParts.join(" + ") + ")</div>" +
         "<div><b>Total Net Weight:</b> " + totalKg.toFixed(1) + " kg</div>";
 
