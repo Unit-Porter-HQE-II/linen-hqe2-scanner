@@ -62,9 +62,14 @@
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .scan-actions { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .full-col { grid-column: 1 / -1; }
     .field label { display: block; font-size: 11px; font-weight: 700; color: var(--slate); margin-bottom: 4px; }
     .field input, .field select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #FFF; color: #0F172A; }
-    .hint { font-size: 11px; color: #64748B; margin-top: 3px; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .caller-chip { border: 1px solid var(--border); background: #F8FAFC; color: var(--navy); border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; }
+    .caller-chip.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .hint { font-size: 11px; color: #64748B; margin-top: 4px; }
+    .hint-strong { color: #1E293B; font-weight: 600; }
     .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .pill-green { background: var(--green-bg); color: var(--green); }
     .row-item { border: 1px solid #E2E8F0; border-radius: 10px; padding: 9px; margin-bottom: 8px; background: #FFF; }
@@ -153,22 +158,23 @@
       <div class="card">
         <div class="card-title"><span>2. Session Details</span></div>
         <div class="grid2">
-          <div class="field">
+          <div class="field full-col">
             <label>DATE</label>
             <input id="inpDate" type="date" onchange="updateTargetWorkbookHint()">
             <div id="yearRouteHint" class="hint">Auto-routes by year</div>
           </div>
-          <div class="field">
-            <label>CALLER / PEMOHON (COL C)</label>
-            <select id="inpCallerSelect" onchange="handleCallerChange()">
-              <option value="">-- Leave Blank --</option>
-              <option value="LLS PORTER SARA">Sara</option>
-              <option value="LLS PORTER FREDO">Fredo</option>
-              <option value="LLS PORTER ELVEN">Elven</option>
-              <option value="OTHER">Others: (please specify)</option>
-            </select>
-            <div id="callerOtherWrap" class="hidden" style="margin-top:6px;">
-              <input id="inpCallerOther" type="text" enterkeyhint="done" placeholder="Specify LLS Porter name..." oninput="updateCallerPreviewHint()">
+
+          <div class="field full-col">
+            <label>CALLER / PEMOHON (COL C — TAP 1 OR MORE LLS PORTERS)</label>
+            <div class="chip-group" id="callerChips">
+              <button type="button" class="caller-chip" data-name="SARA" onclick="toggleCallerChip('SARA', this)">Sara</button>
+              <button type="button" class="caller-chip" data-name="FREDO" onclick="toggleCallerChip('FREDO', this)">Fredo</button>
+              <button type="button" class="caller-chip" data-name="ELVEN" onclick="toggleCallerChip('ELVEN', this)">Elven</button>
+              <button type="button" class="caller-chip" data-name="DEANYSON" onclick="toggleCallerChip('DEANYSON', this)">Deanyson</button>
+              <button type="button" class="caller-chip" id="chipOther" onclick="toggleOtherCallerChip(this)">+ Others</button>
+            </div>
+            <div id="callerOtherWrap" class="hidden" style="margin-top:7px;">
+              <input id="inpCallerOther" type="text" enterkeyhint="done" placeholder="Specify name(s), separate with comma (e.g. Ali, Abu)" oninput="updateCallerPreviewHint()">
             </div>
             <div id="callerHint" class="hint">Sheet 2 Col C: Blank</div>
           </div>
@@ -282,6 +288,8 @@
     let currentRows = [];
     let pendingPushPayload = null;
     let deferredInstallPrompt = null;
+    let selectedCallers = [];
+    let otherCallerEnabled = false;
 
     function parseKgVal(v) {
       return parseFloat(String(v === null || v === undefined ? "" : v).replace(",", ".")) || 0;
@@ -354,12 +362,32 @@
     }
     populatePorterSelects(DEFAULT_PORTERS);
 
-    function handleCallerChange() {
-      const sel = document.getElementById("inpCallerSelect").value;
-      const otherWrap = document.getElementById("callerOtherWrap");
-      const isOther = (sel === "OTHER");
-      otherWrap.classList.toggle("hidden", !isOther);
-      if (isOther) {
+    // --- MULTI-SELECT LLS CALLER CHIPS (FORMAT 2: COMMA-SEPARATED) ---
+    function formatSingleLlsCaller(rawName) {
+      const clean = String(rawName || "").trim().toUpperCase().replace(/\s+/g, " ");
+      if (!clean) return "";
+      if (/^LLS\s+PORTER\b/.test(clean)) return clean;
+      return "LLS PORTER " + clean;
+    }
+
+    function toggleCallerChip(name, btnEl) {
+      const idx = selectedCallers.indexOf(name);
+      if (idx === -1) {
+        selectedCallers.push(name);
+        if (btnEl) btnEl.classList.add("active");
+      } else {
+        selectedCallers.splice(idx, 1);
+        if (btnEl) btnEl.classList.remove("active");
+      }
+      updateCallerPreviewHint();
+    }
+
+    function toggleOtherCallerChip(btnEl) {
+      otherCallerEnabled = !otherCallerEnabled;
+      if (btnEl) btnEl.classList.toggle("active", otherCallerEnabled);
+      const wrap = document.getElementById("callerOtherWrap");
+      wrap.classList.toggle("hidden", !otherCallerEnabled);
+      if (otherCallerEnabled) {
         const inp = document.getElementById("inpCallerOther");
         if (inp) inp.focus();
       }
@@ -367,24 +395,35 @@
     }
 
     function getFormattedCallerValue() {
-      const sel = document.getElementById("inpCallerSelect").value;
-      if (!sel) return "";
-      if (sel !== "OTHER") return sel;
-      const custom = String(document.getElementById("inpCallerOther").value || "").trim().toUpperCase().replace(/\s+/g, " ");
-      if (!custom) return "";
-      if (/^LLS\s+PORTER\b/.test(custom)) return custom;
-      return "LLS PORTER " + custom;
+      const out = [];
+      const addUnique = function(val) {
+        if (val && out.indexOf(val) === -1) out.push(val);
+      };
+
+      selectedCallers.forEach(function(n) {
+        addUnique(formatSingleLlsCaller(n));
+      });
+
+      if (otherCallerEnabled) {
+        const rawOther = String(document.getElementById("inpCallerOther").value || "");
+        rawOther.split(/[,;/&\n]+/).forEach(function(part) {
+          addUnique(formatSingleLlsCaller(part));
+        });
+      }
+
+      return out.join(", ");
     }
 
     function updateCallerPreviewHint() {
       const hintEl = document.getElementById("callerHint");
       if (!hintEl) return;
-      const sel = document.getElementById("inpCallerSelect").value;
       const formatted = getFormattedCallerValue();
-      if (sel === "OTHER" && !formatted) {
-        hintEl.textContent = "Type name → saved as: LLS PORTER [NAME]";
+      if (formatted) {
+        hintEl.innerHTML = 'Sheet 2 Col C: <span class="hint-strong">' + esc(formatted) + '</span>';
+      } else if (otherCallerEnabled) {
+        hintEl.textContent = "Type name(s) → saved as: LLS PORTER [NAME]";
       } else {
-        hintEl.textContent = "Sheet 2 Col C: " + (formatted || "Blank");
+        hintEl.textContent = "Sheet 2 Col C: Blank";
       }
     }
 
@@ -392,6 +431,8 @@
       photoQueue = [];
       currentRows = [];
       pendingPushPayload = null;
+      selectedCallers = [];
+      otherCallerEnabled = false;
 
       document.getElementById("cameraInput").value = "";
       document.getElementById("galleryInput").value = "";
@@ -414,7 +455,10 @@
       document.getElementById("inpPmStart").value = "";
       document.getElementById("inpAmPorter").value = "";
       document.getElementById("inpPmPorter").value = "";
-      document.getElementById("inpCallerSelect").value = "";
+
+      document.querySelectorAll("#callerChips .caller-chip").forEach(function(btn) {
+        btn.classList.remove("active");
+      });
       document.getElementById("inpCallerOther").value = "";
       document.getElementById("callerOtherWrap").classList.add("hidden");
       updateCallerPreviewHint();
@@ -463,7 +507,6 @@
       const reqBody = Object.assign({ action: action, pin: pin }, extraBody || {});
       let json = await postJsonOmitCookies(target.url, reqBody);
 
-      // Cross-year week fallback (if a split New Year week lives in the adjacent year's workbook)
       if (!json.ok && action === "pushRows" && target.altUrl && /No weekly tab found|Could not find the day banner/i.test(json.error || "")) {
         const altJson = await postJsonOmitCookies(target.altUrl, reqBody);
         if (altJson.ok) json = altJson;
@@ -995,13 +1038,13 @@
         return;
       }
 
-      const callerSel = document.getElementById("inpCallerSelect").value;
-      const callerVal = getFormattedCallerValue();
-      if (callerSel === "OTHER" && !callerVal) {
-        showStatus("Please specify the LLS Porter name under Others (or set Caller back to Leave Blank).", true);
+      const rawOtherInput = String(document.getElementById("inpCallerOther").value || "").trim();
+      if (otherCallerEnabled && !rawOtherInput) {
+        showStatus("Please specify the LLS Porter name(s) under Others, or tap + Others again to deselect it.", true);
         document.getElementById("inpCallerOther").focus();
         return;
       }
+      const callerVal = getFormattedCallerValue();
 
       const validRows = currentRows
         .map(r => ({
