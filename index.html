@@ -321,15 +321,15 @@
     }
 
     function resolveBackendForDate(isoDateStr) {
-      const yr = String(isoDateStr || "").split("-")[0];
+      const yr = String(isoDateStr || "").split("-")[0] || String(new Date().getFullYear());
       const u2026 = normalizeExecUrl(SCRIPT_URLS["2026"]);
       const u2027 = normalizeExecUrl(SCRIPT_URLS["2027"]);
 
       if (yr === "2027" && u2027) return { year: "2027", url: u2027, altYear: u2026 ? "2026" : "", altUrl: u2026, missing2027: false };
       if (yr === "2027" && !u2027 && u2026) return { year: "2026", url: u2026, altYear: "", altUrl: "", missing2027: true };
       if (yr === "2026" && u2026) return { year: "2026", url: u2026, altYear: u2027 ? "2027" : "", altUrl: u2027, missing2027: false };
-      if (u2026) return { year: "2026", url: u2026, altYear: u2027 ? "2027" : "", altUrl: u2027, missing2027: false };
-      if (u2027) return { year: "2027", url: u2027, altYear: "", altUrl: "", missing2027: false };
+      if (u2027) return { year: "2027", url: u2027, altYear: u2026 ? "2026" : "", altUrl: u2026, missing2027: false };
+      if (u2026) return { year: "2026", url: u2026, altYear: "", altUrl: "", missing2027: false };
       return { year: "", url: "", altYear: "", altUrl: "", missing2027: false };
     }
 
@@ -373,8 +373,8 @@
       const reqBody = Object.assign({ action: action, pin: pin }, extraBody || {});
       let json = await postJsonOmitCookies(target.url, reqBody);
 
-      // Cross-year week fallback (e.g. Dec 28 - Jan 3 tab living in the adjacent year's workbook)
-      if (!json.ok && action === "pushRows" && target.altUrl && /No weekly tab found/i.test(json.error || "")) {
+      // Cross-year week fallback (if a split New Year week lives in the adjacent year's workbook)
+      if (!json.ok && action === "pushRows" && target.altUrl && /No weekly tab found|Could not find the day banner/i.test(json.error || "")) {
         const altJson = await postJsonOmitCookies(target.altUrl, reqBody);
         if (altJson.ok) json = altJson;
       }
@@ -400,7 +400,8 @@
     }
 
     async function initConnection() {
-      const target = resolveBackendForDate(new Date().toISOString().slice(0, 10));
+      const localYear = String(new Date().getFullYear());
+      const target = resolveBackendForDate(localYear);
       if (!target.url) {
         document.getElementById("wbSub").textContent = "Setup needed: Add /exec URL in index.html";
         return;
@@ -411,7 +412,7 @@
         return;
       }
       try {
-        const cfg = await callApi("getConfig", {});
+        const cfg = await callApi("getConfig", {}, localYear);
         document.getElementById("wbSub").textContent = "Connected: " + cfg.spreadsheetName;
         if (Array.isArray(cfg.porters) && cfg.porters.length > 0) populatePorterSelects(cfg.porters);
         hideStatus();
@@ -422,28 +423,27 @@
     }
     initConnection();
 
-    function updateTargetWorkbookHint() {
+    async function updateTargetWorkbookHint() {
       const dVal = document.getElementById("inpDate").value;
       const target = resolveBackendForDate(dVal);
       const hintEl = document.getElementById("yearRouteHint");
-      if (!hintEl) return;
-      if (target.missing2027) {
-        hintEl.textContent = "Note: 2027 URL not set yet — using 2026 Sheet 2";
-      } else if (target.year) {
-        hintEl.textContent = "Target workbook: " + target.year + " Sheet 2";
+      if (hintEl) {
+        if (target.missing2027) {
+          hintEl.textContent = "Note: 2027 URL not set yet — using 2026 Sheet 2";
+        } else if (target.year) {
+          hintEl.textContent = "Target workbook: " + target.year + " Sheet 2";
+        }
+      }
+      if (dVal && target.url && localStorage.getItem("linen_hqe2_pin")) {
+        try {
+          const cfg = await callApi("getConfig", {}, dVal);
+          document.getElementById("wbSub").textContent = "Connected: " + cfg.spreadsheetName;
+          hideStatus();
+        } catch (err) {
+          showStatus("Target Sheet (" + target.year + ") check failed: " + (err.message || String(err)), true);
+        }
       }
     }
-
-    document.getElementById("cameraInput").addEventListener("change", function(evt) {
-      const selected = Array.from(evt.target.files || []);
-      evt.target.value = "";
-      handleFilesSequential(selected);
-    });
-    document.getElementById("galleryInput").addEventListener("change", function(evt) {
-      const selected = Array.from(evt.target.files || []);
-      evt.target.value = "";
-      handleFilesSequential(selected);
-    });
 
     function compressSingleFile(file) {
       return new Promise(function(resolve, reject) {
