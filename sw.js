@@ -1,46 +1,15 @@
-// Linen HQE II Scanner — Service Worker (v9)
+// Linen HQE II Scanner — Service Worker (v10)
 // Developed & Maintained by PPK George Chan, Unit Porter HQE II
-const CACHE_NAME = "linen-hqe2-v8";
+const CACHE_NAME = "linen-hqe2-v10";
 const STATIC_ASSETS = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png"
-];
-
-self.addEventListener("install", event => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.allSettled(STATIC_ASSETS.map(url => cache.add(url)))
-    )
-  );
-});
-
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener("fetch", event => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-
-  const url = new URL(req.url);
-  // Never intercept Google Apps Script or external API calls
-  if (url.origin !== self.location.origin) return;
-
-  // Network-first for HTML so new GitHub updates load immediately
+// ... existing code ...
+  // Network-first for HTML (bypassing GitHub Pages HTTP cache) so updates load immediately
   if (req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/")) {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req.url, { cache: "no-cache" }))
         .then(res => {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
+          caches.open(CACHE_NAME).then(cache => cache.put("./index.html", clone));
           return res;
         })
         .catch(() => caches.match("./index.html"))
@@ -49,11 +18,4 @@ self.addEventListener("fetch", event => {
   }
 
   // Cache-first for static assets (icons, manifest)
-  event.respondWith(
-    caches.match(req).then(cached => cached || fetch(req).then(res => {
-      const clone = res.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
-      return res;
-    }))
-  );
-});
+// ... existing code ...
