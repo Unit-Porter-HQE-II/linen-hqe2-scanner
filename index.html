@@ -162,7 +162,7 @@
 
     .wrap { padding: 12px 12px 6px; flex: 1; }
 
-    /* Status Banners (Clear 1.0s after Pull-to-Refresh) */
+    /* Status Banners (Silent 3.0s auto-reset after Send + Backup; 1.0s clear after Pull-to-Refresh) */
     .status-box {
       padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 9px; line-height: 1.45;
       opacity: 1; transform: translateY(0); transition: opacity 0.28s ease, transform 0.28s ease;
@@ -185,6 +185,37 @@
       margin-top: 7px; border: none; border-radius: 7px; padding: 6px 11px;
       background: var(--amber); color: #FFF; font-size: 11.5px; font-weight: 700; cursor: pointer;
     }
+
+    /* Post-Reset Undo Recovery Bar (No Countdown Timer) */
+    .undo-bar {
+      background: #EEF2FF; border: 1.5px solid #818CF8; color: #1E1B4B;
+      border-radius: 11px; padding: 9px 11px; margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.1);
+      animation: undoSlideIn 0.22s ease-out;
+    }
+    @keyframes undoSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .undo-bar-info { min-width: 0; flex: 1; }
+    .undo-bar-title { font-size: 12px; font-weight: 800; color: #1E1B4B; line-height: 1.3; }
+    .undo-bar-sub { font-size: 10.5px; font-weight: 600; color: #4338CA; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .undo-bar-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .undo-restore-btn {
+      background: var(--navy); color: #FFF; border: none; border-radius: 8px;
+      padding: 7px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18); transition: background 0.15s, transform 0.12s;
+    }
+    .undo-restore-btn:hover { background: var(--blue); }
+    .undo-restore-btn:active { transform: scale(0.96); }
+    .undo-dismiss-btn {
+      width: 28px; height: 28px; border-radius: 7px; border: 1px solid #C7D2FE;
+      background: rgba(255,255,255,0.75); color: #4338CA; font-size: 12px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .undo-dismiss-btn:hover { background: #FFF; color: #1E1B4B; }
 
     /* Cards & Pills */
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 11px; box-shadow: 0 1px 3px rgba(15,23,42,0.05); }
@@ -325,7 +356,7 @@
     .guide-a ul, .guide-a ol { margin: 4px 0 0; padding-left: 18px; }
     .guide-a li { margin-bottom: 4px; }
 
-    /* Form Photo View: Scroll / Swipe / Tap Left-Right Carousel */
+    /* Form Photo View: Scroll / Swipe / Tap Left-Right + Zoom In/Out & Pan */
     .lb-stage-wrap {
       position: relative; margin: 8px 0 8px;
       border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #F8FAFC;
@@ -333,14 +364,42 @@
     .lb-carousel {
       display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
       -webkit-overflow-scrolling: touch; scrollbar-width: none; cursor: grab;
+      touch-action: pan-x pan-y;
     }
     .lb-carousel::-webkit-scrollbar { display: none; }
     .lb-carousel.dragging { cursor: grabbing; scroll-behavior: auto; scroll-snap-type: none; }
+    .lb-carousel.is-zoomed { overflow-x: hidden; scroll-snap-type: none; touch-action: none; cursor: grab; }
+    .lb-carousel.is-zoomed.dragging { cursor: grabbing; }
     .lb-slide {
       flex: 0 0 100%; width: 100%; scroll-snap-align: center; scroll-snap-stop: always;
-      display: flex; align-items: center; justify-content: center; padding: 6px; min-height: 220px; background: #F8FAFC;
+      display: flex; align-items: center; justify-content: center; padding: 6px; min-height: 240px;
+      background: #F8FAFC; overflow: hidden;
     }
-    .lb-slide img { width: 100%; max-height: 60vh; object-fit: contain; display: block; border-radius: 6px; pointer-events: none; user-select: none; }
+    .lb-slide img {
+      width: 100%; max-height: 58vh; object-fit: contain; display: block; border-radius: 6px;
+      pointer-events: none; user-select: none; -webkit-user-drag: none;
+      transform-origin: center center; will-change: transform;
+    }
+    .lb-slide img.zoom-anim { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .lb-zoom-bar {
+      display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 7px;
+    }
+    .lb-zoom-btn {
+      height: 31px; min-width: 34px; padding: 0 8px; border-radius: 8px;
+      border: 1px solid var(--border); background: #F8FAFC; color: var(--navy);
+      font-size: 14px; font-weight: 800; line-height: 1; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .lb-zoom-btn:hover:not(:disabled) { background: #E2E8F0; }
+    .lb-zoom-btn:disabled { opacity: 0.35; cursor: default; }
+    .lb-zoom-slider {
+      flex: 1; max-width: 150px; accent-color: var(--blue); cursor: pointer; height: 5px;
+    }
+    .lb-zoom-pct { min-width: 56px; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .lb-zoom-pct.active { background: var(--blue-bg); border-color: var(--blue-bd); color: #1E40AF; }
+    .lb-zoom-2x { font-size: 11px; min-width: 36px; }
+    .lb-zoom-2x.active { background: var(--navy); border-color: var(--navy); color: #FFF; }
     .lb-nav-btn {
       position: absolute; top: 50%; transform: translateY(-50%);
       width: 38px; height: 38px; border-radius: 999px;
@@ -430,9 +489,10 @@
     </div>
 
     <div class="wrap">
-      <!-- Top Notification Banners (Auto-clear 1.0s after Pull-to-Refresh) -->
+      <!-- Top Notification Banners & Post-Reset Undo Bar -->
       <div id="statusBox" class="status-box hidden"></div>
       <div id="archiveStatusBox" class="status-box hidden"></div>
+      <div id="undoResetBar" class="undo-bar hidden"></div>
 
       <!-- Step 1: Capture or Select Photos -->
       <div class="card">
@@ -512,29 +572,29 @@
                 <button type="button" class="caller-chip" id="chipOther" onclick="toggleOtherCallerChip(this)">+ OTHERS</button>
               </div>
               <div id="callerOtherWrap" class="hidden" style="margin-top:6px;">
-                <input id="inpCallerOther" type="text" style="text-transform:uppercase;" oninput="this.value=this.value.toUpperCase(); updateCallerHint();">
+                <input id="inpCallerOther" type="text" style="text-transform:uppercase;" oninput="cancelAutoResetTimer(); this.value=this.value.toUpperCase(); updateCallerHint();">
               </div>
               <div id="callerHint" class="hint"></div>
             </div>
 
             <div id="amStartWrap" class="field">
               <label id="lblAmStart" for="inpAmStart">AM START</label>
-              <input id="inpAmStart" type="time" value="09:30" onchange="recalcDurations()">
+              <input id="inpAmStart" type="time" value="09:30" onchange="cancelAutoResetTimer(); recalcDurations()">
               <div id="amRuleHint" class="hint">Auto: 3–10m before 1st AM</div>
             </div>
             <div id="amPorterWrap" class="field">
               <label id="lblAmPorter" for="inpAmPorter">AM PORTER</label>
-              <select id="inpAmPorter"></select>
+              <select id="inpAmPorter" onchange="cancelAutoResetTimer()"></select>
             </div>
 
             <div id="pmStartWrap" class="field">
               <label id="lblPmStart" for="inpPmStart">PM START</label>
-              <input id="inpPmStart" type="time" value="14:00" onchange="recalcDurations()">
+              <input id="inpPmStart" type="time" value="14:00" onchange="cancelAutoResetTimer(); recalcDurations()">
               <div id="pmRuleHint" class="hint">Auto: 3–10m before 1st PM</div>
             </div>
             <div id="pmPorterWrap" class="field">
               <label id="lblPmPorter" for="inpPmPorter">PM PORTER</label>
-              <select id="inpPmPorter"></select>
+              <select id="inpPmPorter" onchange="cancelAutoResetTimer()"></select>
             </div>
           </div>
         </div>
@@ -668,15 +728,17 @@
     </div>
   </div>
 
-  <!-- Form Photo View Lightbox (Scroll / Swipe / Tap Left-Right) -->
-  <div id="lightboxModal" class="modal-bg lightbox-layer hidden" onclick="if(event.target.id==='lightboxModal') closeModal('lightboxModal')">
+  <!-- Form Photo View Lightbox (Scroll / Swipe / Tap Left-Right + Zoom In/Out & Pan) -->
+  <div id="lightboxModal" class="modal-bg lightbox-layer hidden"
+       onmousedown="lbBackdropDown=(event.target.id==='lightboxModal')"
+       onclick="if(lbBackdropDown && event.target.id==='lightboxModal') closeLightboxModal()">
     <div class="modal-card">
       <div class="modal-hdr">
         <div style="display:flex; align-items:center; gap:7px; min-width:0;">
           <h3 id="lbTitle">📷 Form Photo View</h3>
           <span id="lbCounterPill" class="lb-counter-pill">1 / 1</span>
         </div>
-        <button type="button" id="lbCloseBtn" class="modal-close-x" onclick="closeModal('lightboxModal')" aria-label="Close">
+        <button type="button" id="lbCloseBtn" class="modal-close-x" onclick="closeLightboxModal()" aria-label="Close">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -691,7 +753,15 @@
         </button>
       </div>
 
-      <div id="lbSwipeHint" class="lb-swipe-hint">Swipe, scroll, or tap ◀ ▶ to switch same-day photos</div>
+      <div class="lb-zoom-bar">
+        <button type="button" id="lbZoomOutBtn" class="lb-zoom-btn" onclick="stepLightboxZoom(-0.5)" aria-label="Zoom out">−</button>
+        <input type="range" id="lbZoomSlider" class="lb-zoom-slider" min="1" max="4" step="0.05" value="1" oninput="onZoomSliderInput(this.value)" aria-label="Zoom level">
+        <button type="button" id="lbZoomInBtn" class="lb-zoom-btn" onclick="stepLightboxZoom(0.5)" aria-label="Zoom in">+</button>
+        <button type="button" id="lbZoomResetBtn" class="lb-zoom-btn lb-zoom-pct" onclick="resetLightboxZoom(true)" aria-label="Reset zoom">100%</button>
+        <button type="button" id="lbZoom2xBtn" class="lb-zoom-btn lb-zoom-2x" onclick="toggleQuick2xZoom()" aria-label="Toggle 2x zoom">2×</button>
+      </div>
+
+      <div id="lbSwipeHint" class="lb-swipe-hint">Swipe/scroll or tap ◀ ▶ to switch • Pinch, double-tap, or +/− to zoom</div>
       <div id="lbFilmstrip" class="lb-filmstrip"></div>
       <div id="lbMeta" class="summary-box" style="margin-bottom:0;"></div>
     </div>
@@ -701,7 +771,7 @@
 
   <script>
     // =========================================================================
-    // CONFIGURATION — PASTE YOUR DEPLOYED APPS SCRIPT /exec WEB APP URL(S) HERE
+    // CONFIGURATION — DEPLOYED APPS SCRIPT /exec WEB APP URL(S)
     // (When hosted inside 2027 Sheet 2 Apps Script as LinenScannerUI.html,
     //  google.script.run is used automatically and these URLs are not needed.)
     // =========================================================================
@@ -776,11 +846,17 @@
         pinSaveBtn: "Save PIN", lbTitle: "📷 Form Photo View",
         scanToast: "Scan complete — review rows below.",
         archLoadedToast: n => `Loaded ${n} archived photo(s) for re-scan.`,
-        lbSwipeHint: "Swipe, scroll, or tap ◀ ▶ to switch same-day photos",
-        lbSingleHint: "1 photo in this day folder",
+        lbSwipeHint: "Swipe/scroll or tap ◀ ▶ to switch • Pinch, double-tap, or +/− to zoom",
+        lbSingleHint: "Pinch, double-tap, slider, or +/− to zoom",
+        lbZoomedHint: "Drag to pan around photo • Double-tap or tap 100% to reset",
         lbQueuedFolder: "Current Scan Queue",
         lbLoadingImg: "Loading photo...",
         syncedBadge: "Synced",
+        undoTitleAuto: "🔄 Refreshed & Reset",
+        undoTitleManual: "🗑️ Scanner Reset",
+        undoSub: (rows, kg, photos, dmy) => `${rows} unit${rows === 1 ? "" : "s"} (${kg} kg) • ${photos} photo${photos === 1 ? "" : "s"} • ${dmy}`,
+        undoBtn: "↩️ Undo",
+        undoRestoredToast: (rows, photos) => `↩️ Restored ${rows} row(s) & ${photos} photo(s)`,
         errNeedUrl: "Web App URL not configured in index.html.",
         errInvalidPin: "Invalid Access PIN — tap PIN to update.",
         errNoRows: "Please add at least 1 unit row before sending."
@@ -840,11 +916,17 @@
         pinSaveBtn: "Simpan PIN", lbTitle: "📷 Paparan Gambar Borang",
         scanToast: "Imbasan selesai — semak baris di bawah.",
         archLoadedToast: n => `${n} gambar arkib dimuat untuk imbas semula.`,
-        lbSwipeHint: "Leret, tatal, atau tekan ◀ ▶ untuk tukar gambar hari sama",
-        lbSingleHint: "1 gambar dalam folder hari ini",
+        lbSwipeHint: "Leret/tatal atau tekan ◀ ▶ tukar foto • Cubit, dwi-tekan, atau +/− untuk zum",
+        lbSingleHint: "Cubit, dwi-tekan, pelaras, atau +/− untuk zum",
+        lbZoomedHint: "Seret untuk gerak gambar • Dwi-tekan atau tekan 100% untuk asal",
         lbQueuedFolder: "Barisan Imbasan Semasa",
         lbLoadingImg: "Memuatkan gambar...",
         syncedBadge: "Selari",
+        undoTitleAuto: "🔄 Disegar & Diset Semula",
+        undoTitleManual: "🗑️ Pengimbas Diset Semula",
+        undoSub: (rows, kg, photos, dmy) => `${rows} unit (${kg} kg) • ${photos} gambar • ${dmy}`,
+        undoBtn: "↩️ Undo",
+        undoRestoredToast: (rows, photos) => `↩️ Dipulihkan ${rows} baris & ${photos} gambar`,
         errNeedUrl: "URL Web App belum ditetapkan dalam index.html.",
         errInvalidPin: "PIN Akses tidak sah — tekan PIN untuk kemaskini.",
         errNoRows: "Sila tambah sekurang-kurangnya 1 baris unit sebelum menghantar."
@@ -858,7 +940,8 @@
         { title: "3. Bidirectional AM/PM & Time Sync", html: "<ul><li>Tapping the <b>☀️ AM / 🌤️ PM</b> pill automatically shifts the row's time by ±12 hours.</li><li>Changing the time input automatically flips the <b>AM / PM</b> session pill.</li></ul>" },
         { title: "4. PM Continuation & Same-Unit Guard", html: "<ul><li>If a PM porter continues empty rows on the same AM page, already-recorded AM rows are skipped automatically with zero Sheet 2 duplication.</li><li>If the same unit is requested again or marked as a shortfall, backup photo archiving is enforced and asks for confirmation before sending.</li></ul>" },
         { title: "5. Dummy / Test Mode", html: "<ul><li>Turn on <b>🧪 Dummy</b> in Session Details to test without touching Sheet 2.</li><li>Dummy photos are saved with <code>_DUMMY_</code> and can be removed in 1 tap via <b>Archive → Clear Dummy</b>.</li></ul>" },
-        { title: "6. Recovery & Archive Browser", html: "<ul><li>Same-day photos are grouped in one day folder with up to 2 combined porter names (e.g. <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tap <b>Archive</b> to swipe/scroll through same-day photos, tap <b>Load for Re-Scan</b> to recover a messed-up day, or delete photos safely to Google Drive Trash (30-day recovery).</li></ul>" }
+        { title: "6. Photo Zoom, Silent 3s Auto-Reset & Undo", html: "<ul><li>In <b>Form Photo View</b>, pinch with 2 fingers, double-tap, or use <b>− / slider / + / 100% / 2×</b> to zoom up to 400%, then drag to inspect handwriting &amp; stamps.</li><li>3 seconds after <b>Sent Rows</b> &amp; <b>Backed Up</b> appear, the app silently refreshes &amp; resets for the next scan (with no countdown timer) — tap <b>↩️ Undo</b> anytime to restore the cleared session.</li></ul>" },
+        { title: "7. Recovery & Archive Browser", html: "<ul><li>Same-day photos are grouped in one day folder with up to 2 combined porter names (e.g. <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tap <b>Archive</b> to swipe/scroll through same-day photos, tap <b>Load for Re-Scan</b> to recover a messed-up day, or delete photos safely to Google Drive Trash (30-day recovery).</li></ul>" }
       ],
       bm: [
         { title: "1. Mula Pantas", html: "<ol><li>Ambil atau pilih gambar Borang Timbangan Linen mengikut urutan muka surat.</li><li>Tekan <b>Imbas</b>, semak <b>Butiran Sesi</b> serta baris diekstrak, kemudian tekan <b>Hantar</b>.</li><li>Untuk tarikh 2027, gambar disandarkan ke Google Drive secara automatik selepas baris disimpan.</li></ol>" },
@@ -866,7 +949,8 @@
         { title: "3. Selari Dua Arah AM/PM & Masa", html: "<ul><li>Menekan pil <b>☀️ AM / 🌤️ PM</b> melaraskan masa ±12 jam secara automatik.</li><li>Mengubah masa juga akan menukar pil sesi <b>AM / PM</b> secara automatik.</li></ul>" },
         { title: "4. Sambungan PM & Guard Unit Sama", html: "<ul><li>Jika porter PM menyambung baris kosong pada muka surat AM yang sama, baris AM sedia ada dilangkau secara automatik tanpa pendua di Sheet 2.</li><li>Jika unit sama diminta semula atau terdapat kekurangan (shortfall), sandaran foto diwajibkan dan meminta pengesahan sebelum dihantar.</li></ul>" },
         { title: "5. Mod Ujian (Dummy)", html: "<ul><li>Aktifkan <b>🧪 Ujian</b> dalam Butiran Sesi untuk membuat ujian tanpa menulis ke Sheet 2.</li><li>Gambar ujian ditandakan <code>_DUMMY_</code> dan boleh dipadam melalui <b>Arkib → Padam Ujian</b>.</li></ul>" },
-        { title: "6. Pemulihan & Pelayar Arkib", html: "<ul><li>Foto pada hari sama dikumpul dalam satu folder hari dengan gabungan 2 nama porter (cth: <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tekan <b>Arkib</b> untuk leret/tatal gambar hari sama, tekan <b>Muat Imbas Semula</b> untuk memulihkan data, atau padam gambar ke Sampah Google Drive (boleh dipulihkan dalam 30 hari).</li></ul>" }
+        { title: "6. Zum Foto, Auto-Reset 3s & Undo", html: "<ul><li>Dalam <b>Paparan Gambar Borang</b>, cubit 2 jari, dwi-tekan, atau guna <b>− / pelaras / + / 100% / 2×</b> untuk zum sehingga 400%, dan seret untuk menyemak tulisan tangan &amp; cop.</li><li>3 saat selepas notifikasi <b>Baris Dihantar</b> &amp; <b>Disandarkan</b>, aplikasi akan segar semula &amp; set semula secara automatik tanpa pemasa — tekan <b>↩️ Undo</b> untuk memulihkan semula sesi tersebut.</li></ul>" },
+        { title: "7. Pemulihan & Pelayar Arkib", html: "<ul><li>Foto pada hari sama dikumpul dalam satu folder hari dengan gabungan 2 nama porter (cth: <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tekan <b>Arkib</b> untuk leret/tatal gambar hari sama, tekan <b>Muat Imbas Semula</b> untuk memulihkan data, atau padam gambar ke Sampah Google Drive (boleh dipulihkan dalam 30 hari).</li></ul>" }
       ]
     };
 
@@ -898,12 +982,19 @@
     let existingDayUnits = [];    // Units already recorded on Sheet 2 for selected date
     let archiveFoldersCache = []; // Loaded from 2027 Drive Archive
     const archiveImageCache = {}; // { fileId: dataUrl }
+    let lastUndoSnapshot = null;  // Saved state for 1-tap Undo after auto-reset or manual reset
 
     let pendingDeleteAction = null;
     let lastFailedDriveReq = null;
     let toastTimer = null;
     let bannerClearTimer = null, bannerFadeTimer = null;
+    let autoResetTimer = null, autoResetFadeTimer = null;
+
+    // Lightbox & Zoom State
     let lbItems = [], lbIdx = 0, lbScrollRaf = null;
+    let lbZoom = 1, lbPanX = 0, lbPanY = 0;
+    let lbBackdropDown = false;
+    const LB_MIN_ZOOM = 1, LB_MAX_ZOOM = 4;
 
     // =========================================================================
     // HELPERS & DUAL-MODE API TRANSPORT (Apps Script + GitHub PWA)
@@ -1072,7 +1163,6 @@
       document.getElementById("cmCloseBtn").setAttribute("aria-label", t("close"));
       document.getElementById("lbTitle").textContent = t("lbTitle");
       document.getElementById("lbCloseBtn").setAttribute("aria-label", t("close"));
-      if (!document.getElementById("lightboxModal").classList.contains("hidden")) updateLightboxHud();
 
       setStatusLight(statusLedState);
       updateTargetHint();
@@ -1080,6 +1170,8 @@
       updateDummyUI();
       renderPhotoStrip();
       renderRows();
+      renderUndoBanner();
+      if (!document.getElementById("lightboxModal").classList.contains("hidden")) updateLightboxHud();
       if (!document.getElementById("archiveModal").classList.contains("hidden")) renderArchiveModal();
       if (!document.getElementById("guideModal").classList.contains("hidden")) renderGuideAccordion();
     }
@@ -1091,11 +1183,13 @@
     }
     function onIsoPickerChanged(iso) {
       if (!iso) return;
+      cancelAutoResetTimer();
       document.getElementById("inpDateDmy").value = isoToDmy(iso);
       updateTargetHint();
       refreshExistingDayUnits(iso);
     }
     function onDmyTyped(val) {
+      cancelAutoResetTimer();
       const iso = dmyToIso(val);
       if (iso) {
         document.getElementById("inpDateIsoProxy").value = iso;
@@ -1132,7 +1226,11 @@
       } catch (e) {}
     }
 
-    function toggleDummyMode(force) { dummyMode = typeof force === "boolean" ? force : !dummyMode; updateDummyUI(); }
+    function toggleDummyMode(force) {
+      cancelAutoResetTimer();
+      dummyMode = typeof force === "boolean" ? force : !dummyMode;
+      updateDummyUI();
+    }
     function updateDummyUI() {
       const btn = document.getElementById("dummyToggleBtn");
       btn.classList.toggle("active", dummyMode);
@@ -1151,12 +1249,14 @@
     }
 
     function toggleCallerChip(name, btn) {
+      cancelAutoResetTimer();
       const i = selectedCallers.indexOf(name);
       if (i === -1) { selectedCallers.push(name); btn.classList.add("active"); }
       else { selectedCallers.splice(i, 1); btn.classList.remove("active"); }
       updateCallerHint();
     }
     function toggleOtherCallerChip(btn) {
+      cancelAutoResetTimer();
       otherCallerOn = !otherCallerOn;
       btn.classList.toggle("active", otherCallerOn);
       document.getElementById("callerOtherWrap").classList.toggle("hidden", !otherCallerOn);
@@ -1167,6 +1267,160 @@
       document.getElementById("callerHint").innerHTML = v
         ? `${esc(t("callerPrefix"))}<span class="hint-strong">${esc(v)}</span>`
         : esc(t("callerBlank"));
+    }
+
+    // =========================================================================
+    // SILENT 3-SECOND AUTO-REFRESH & RESET + 1-TAP UNDO RECOVERY
+    // =========================================================================
+    function captureUndoSnapshot(kind) {
+      if (!photoQueue.length && !currentRows.length) return;
+      const totalKg = currentRows.reduce((s, r) => s + (parseFloat(r.weightKg) || 0), 0).toFixed(1);
+      lastUndoSnapshot = {
+        kind: kind || "auto",
+        dateIso: getSelectedIso(),
+        dateDmy: document.getElementById("inpDateDmy").value || isoToDmy(getSelectedIso()),
+        selectedCallers: selectedCallers.slice(),
+        otherCallerOn: otherCallerOn,
+        otherCallerVal: document.getElementById("inpCallerOther").value,
+        amStart: document.getElementById("inpAmStart").value,
+        pmStart: document.getElementById("inpPmStart").value,
+        amPorter: document.getElementById("inpAmPorter").value,
+        pmPorter: document.getElementById("inpPmPorter").value,
+        dummyMode: dummyMode,
+        loadedFromArchive: loadedFromArchive,
+        currentBatchArchived: currentBatchArchived,
+        hasScannedOnce: hasScannedOnce,
+        pmContinuationActive: pmContinuationActive,
+        reviewOpen: !document.getElementById("reviewSection").classList.contains("hidden"),
+        photoQueue: photoQueue.map(p => ({ ...p })),
+        currentRows: currentRows.map(r => ({ ...r })),
+        totalKg: totalKg
+      };
+    }
+
+    function renderUndoBanner() {
+      const bar = document.getElementById("undoResetBar");
+      if (!lastUndoSnapshot) {
+        bar.classList.add("hidden");
+        bar.innerHTML = "";
+        return;
+      }
+      const snap = lastUndoSnapshot;
+      const titleTxt = snap.kind === "manual" ? t("undoTitleManual") : t("undoTitleAuto");
+      const subTxt = t("undoSub", snap.currentRows.length, snap.totalKg, snap.photoQueue.length, snap.dateDmy);
+
+      bar.innerHTML = `
+        <div class="undo-bar-info">
+          <div class="undo-bar-title">${esc(titleTxt)}</div>
+          <div class="undo-bar-sub">${esc(subTxt)}</div>
+        </div>
+        <div class="undo-bar-actions">
+          <button type="button" class="undo-restore-btn" onclick="restoreUndoSnapshot()">${esc(t("undoBtn"))}</button>
+          <button type="button" class="undo-dismiss-btn" onclick="dismissUndoBanner()" aria-label="Dismiss">✕</button>
+        </div>
+      `;
+      bar.classList.remove("hidden");
+    }
+
+    function dismissUndoBanner() {
+      lastUndoSnapshot = null;
+      const bar = document.getElementById("undoResetBar");
+      bar.classList.add("hidden");
+      bar.innerHTML = "";
+    }
+
+    function restoreUndoSnapshot() {
+      if (!lastUndoSnapshot) return;
+      cancelAutoResetTimer();
+      const snap = lastUndoSnapshot;
+      lastUndoSnapshot = null;
+
+      document.getElementById("inpDateIsoProxy").value = snap.dateIso;
+      document.getElementById("inpDateDmy").value = snap.dateDmy;
+
+      selectedCallers = snap.selectedCallers.slice();
+      document.querySelectorAll("#callerChips .caller-chip[data-name]").forEach(btn => {
+        btn.classList.toggle("active", selectedCallers.includes(btn.dataset.name));
+      });
+      otherCallerOn = snap.otherCallerOn;
+      document.getElementById("chipOther").classList.toggle("active", otherCallerOn);
+      document.getElementById("callerOtherWrap").classList.toggle("hidden", !otherCallerOn);
+      document.getElementById("inpCallerOther").value = snap.otherCallerVal || "";
+
+      document.getElementById("inpAmStart").value = snap.amStart;
+      document.getElementById("inpPmStart").value = snap.pmStart;
+      document.getElementById("inpAmPorter").value = snap.amPorter;
+      document.getElementById("inpPmPorter").value = snap.pmPorter;
+
+      photoQueue = snap.photoQueue.map(p => ({ ...p }));
+      currentRows = snap.currentRows.map(r => ({ ...r }));
+      loadedFromArchive = snap.loadedFromArchive;
+      currentBatchArchived = snap.currentBatchArchived;
+      hasScannedOnce = snap.hasScannedOnce;
+      pmContinuationActive = snap.pmContinuationActive;
+      dummyMode = snap.dummyMode;
+
+      document.getElementById("reviewSection").classList.toggle("hidden", !snap.reviewOpen);
+      document.getElementById("footerBar").classList.toggle("hidden", !snap.reviewOpen);
+      document.getElementById("scanBadge").classList.toggle("hidden", !snap.hasScannedOnce);
+
+      renderUndoBanner();
+      updateTargetHint();
+      updateCallerHint();
+      updateDummyUI();
+      renderPhotoStrip();
+      renderRows();
+      refreshExistingDayUnits(snap.dateIso);
+      showToast(t("undoRestoredToast", currentRows.length, photoQueue.length));
+    }
+
+    function cancelAutoResetTimer() {
+      clearTimeout(autoResetTimer);
+      clearTimeout(autoResetFadeTimer);
+    }
+
+    // Silently waits 3.0 seconds after Sent Rows & Backed Up notifications (no countdown timer),
+    // then refreshes connection/archive count, resets the scanner, and displays the Undo bar.
+    function schedulePostSendAutoRefreshAndReset() {
+      cancelAutoResetTimer();
+      cancelPendingBannerClear();
+
+      const sBox = document.getElementById("statusBox");
+      const aBox = document.getElementById("archiveStatusBox");
+
+      autoResetTimer = setTimeout(() => {
+        captureUndoSnapshot("auto");
+
+        setStatusLight("orange");
+        sBox.classList.add("fading-out");
+        aBox.classList.add("fading-out");
+
+        autoResetFadeTimer = setTimeout(() => {
+          sBox.classList.add("hidden"); sBox.classList.remove("fading-out");
+          aBox.classList.add("hidden"); aBox.classList.remove("fading-out");
+
+          photoQueue = [];
+          currentRows = [];
+          loadedFromArchive = false;
+          currentBatchArchived = false;
+          hasScannedOnce = false;
+          pmContinuationActive = false;
+          dummyMode = false;
+
+          document.getElementById("reviewSection").classList.add("hidden");
+          document.getElementById("footerBar").classList.add("hidden");
+          document.getElementById("scanBadge").classList.add("hidden");
+
+          updateDummyUI();
+          updateTargetHint();
+          renderPhotoStrip();
+          renderUndoBanner();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+
+          // Silent background refresh of connection LED, archive count & day units
+          checkConnectionAndConfig(true);
+        }, 260);
+      }, 3000);
     }
 
     // =========================================================================
@@ -1203,6 +1457,7 @@
     }
 
     async function handleSelectedFiles(input) {
+      cancelAutoResetTimer();
       const files = Array.from(input.files || []);
       input.value = "";
       if (!files.length) return;
@@ -1214,6 +1469,7 @@
           showToast(err.message);
         }
       }
+      dismissUndoBanner();
       loadedFromArchive = false;
       currentBatchArchived = false;
       hasScannedOnce = false;
@@ -1239,7 +1495,7 @@
 
       strip.innerHTML = photoQueue.map((p, i) => `
         <div class="thumb-card" onclick="openQueuedLightbox(${i})">
-          <button type="button" class="thumb-del" onclick="event.stopPropagation(); photoQueue.splice(${i},1); renderPhotoStrip();">✕</button>
+          <button type="button" class="thumb-del" onclick="event.stopPropagation(); cancelAutoResetTimer(); photoQueue.splice(${i},1); renderPhotoStrip();">✕</button>
           <img src="${p.dataUrl}" alt="P${i+1}">
           <div class="thumb-nav">
             <button type="button" class="nav-arr" ${i===0?"disabled":""} onclick="event.stopPropagation(); movePhoto(${i},-1)">◀</button>
@@ -1251,21 +1507,31 @@
     }
 
     function movePhoto(i, d) {
+      cancelAutoResetTimer();
       const tIdx = i + d;
       if (tIdx < 0 || tIdx >= photoQueue.length) return;
       [photoQueue[i], photoQueue[tIdx]] = [photoQueue[tIdx], photoQueue[i]];
       hasScannedOnce = false;
       renderPhotoStrip();
     }
-    function reversePhotoOrder() { photoQueue.reverse(); hasScannedOnce = false; renderPhotoStrip(); }
+    function reversePhotoOrder() {
+      cancelAutoResetTimer();
+      photoQueue.reverse();
+      hasScannedOnce = false;
+      renderPhotoStrip();
+    }
 
     function startManualEntry() {
+      cancelAutoResetTimer();
+      dismissUndoBanner();
       document.getElementById("reviewSection").classList.remove("hidden");
       document.getElementById("footerBar").classList.remove("hidden");
       if (!currentRows.length) addBlankRow();
     }
 
     function handleReset() {
+      cancelAutoResetTimer();
+      captureUndoSnapshot("manual");
       photoQueue = []; currentRows = []; existingDayUnits = [];
       loadedFromArchive = false; currentBatchArchived = false; hasScannedOnce = false; pmContinuationActive = false;
       document.getElementById("reviewSection").classList.add("hidden");
@@ -1274,10 +1540,13 @@
       document.getElementById("statusBox").classList.add("hidden");
       document.getElementById("archiveStatusBox").classList.add("hidden");
       renderPhotoStrip();
+      renderUndoBanner();
     }
 
     async function runFormScan() {
       if (!photoQueue.length) return;
+      cancelAutoResetTimer();
+      dismissUndoBanner();
       const btn = document.getElementById("scanBtn");
       btn.disabled = true;
       setStatusLight("orange");
@@ -1365,10 +1634,10 @@
           </div>
           <div class="row-grid">
             <input type="text" class="unit-input" value="${esc(r.unit)}" oninput="onUnitInput(${i}, this)" onblur="onUnitInput(${i}, this)">
-            <input type="text" inputmode="decimal" value="${esc(r.weightKg)}" oninput="currentRows[${i}].weightKg=this.value.replace(',','.'); recalcDurations();">
+            <input type="text" inputmode="decimal" value="${esc(r.weightKg)}" oninput="cancelAutoResetTimer(); currentRows[${i}].weightKg=this.value.replace(',','.'); recalcDurations();">
             <input type="time" value="${esc(r.time)}" onchange="onTimeEditBidirectional(${i}, this.value)">
             <div class="dur-box" id="dur_${i}">-</div>
-            <button type="button" class="icon-btn" onclick="currentRows.splice(${i},1); renderRows();">✕</button>
+            <button type="button" class="icon-btn" onclick="cancelAutoResetTimer(); currentRows.splice(${i},1); renderRows();">✕</button>
           </div>
           <div class="row-note ${r.time ? "hidden" : ""}">${esc(t("blankTimeNote"))}</div>
         </div>
@@ -1377,6 +1646,7 @@
     }
 
     function onUnitInput(idx, el) {
+      cancelAutoResetTimer();
       const upper = String(el.value || "").toUpperCase();
       el.value = upper;
       currentRows[idx].unit = upper;
@@ -1384,6 +1654,7 @@
     }
 
     function toggleRowSessionBidirectional(idx) {
+      cancelAutoResetTimer();
       const r = currentRows[idx];
       const nextSess = r.session === "PM" ? "AM" : "PM";
       r.session = nextSess;
@@ -1399,6 +1670,7 @@
     }
 
     function onTimeEditBidirectional(idx, val) {
+      cancelAutoResetTimer();
       const r = currentRows[idx];
       r.time = val;
       const m = hhmmToMin(val);
@@ -1410,6 +1682,7 @@
     }
 
     function manualSortRows() {
+      cancelAutoResetTimer();
       currentRows.sort((a, b) => (a.session === b.session
         ? (hhmmToMin(a.time) ?? 9999) - (hhmmToMin(b.time) ?? 9999)
         : (a.session === "AM" ? -1 : 1)));
@@ -1417,6 +1690,7 @@
     }
 
     function addBlankRow() {
+      cancelAutoResetTimer();
       const lastSess = currentRows.length ? currentRows[currentRows.length - 1].session : "AM";
       currentRows.push({ page: Math.max(1, photoQueue.length), session: lastSess, unit: "", weightKg: "", time: "", syncedFlag: false });
       renderRows();
@@ -1450,7 +1724,7 @@
     }
 
     // =========================================================================
-    // SEND FLOW + SAME UNIT / SHORTFALL BACKUP GUARD + COMPULSORY 2027 ARCHIVE
+    // SEND FLOW + SAME UNIT / SHORTFALL GUARD + 2027 ARCHIVE + 3s AUTO-RESET
     // =========================================================================
     function detectDuplicateOrShortfallUnits() {
       const counts = {};
@@ -1464,7 +1738,8 @@
         if (u.includes("SHORTFALL") || u.includes("KURANG")) {
           if (!flagged.includes(u)) flagged.push(u);
         }
-        if (existingSet.has(u) && !flagged.includes(u)) {
+        const baseUnit = u.replace(/\s*\((SHORTFALL|KURANG)\)/i, "").trim();
+        if ((existingSet.has(u) || existingSet.has(baseUnit)) && !flagged.includes(u)) {
           flagged.push(u);
         }
       });
@@ -1479,6 +1754,7 @@
         showToast(t("errNoRows"));
         return;
       }
+      cancelAutoResetTimer();
       const iso = getSelectedIso();
       const [yr, mo] = iso.split("-");
       const is2027 = yr !== "2026";
@@ -1515,7 +1791,9 @@
 
     async function executeSendFlow() {
       closeModal("confirmSendModal");
+      cancelAutoResetTimer();
       cancelPendingBannerClear();
+      dismissUndoBanner();
       window.scrollTo({ top: 0, behavior: "smooth" });
       setStatusLight("orange");
 
@@ -1534,7 +1812,7 @@
       btn.innerHTML = `<span class="spinner spinner-white"></span> ${esc(t("sendingBtn"))}`;
       aBox.classList.add("hidden");
 
-      // Stage 1: Sheet 2 Write (skipped cleanly when Dummy Mode is ON)
+      // Stage 1: Sheet 2 Write (compatible with both 2026 & 2027 Sheet 2; skipped when Dummy Mode is ON)
       if (dummyMode) {
         sBox.className = "status-box status-warn";
         sBox.textContent = t("s1DummySkip");
@@ -1544,7 +1822,8 @@
         sBox.innerHTML = `<span class="spinner"></span><span>${esc(t("s1Sending", wb))}</span>`;
         sBox.classList.remove("hidden");
         try {
-          const pushRes = await callBackend("pushRows", {
+          const pushBody = {
+            date: iso,
             dateIso: iso,
             caller: getFormattedCallers(),
             amStart: document.getElementById("inpAmStart").value,
@@ -1557,7 +1836,8 @@
               weightKg: r.weightKg,
               time: r.time
             }))
-          }, yr);
+          };
+          const pushRes = await callBackend("pushRows", Object.assign({}, pushBody, { payload: pushBody }), yr);
 
           if (pushRes && pushRes.authError) {
             setStatusLight("red");
@@ -1573,11 +1853,17 @@
             return;
           }
 
-          if (Array.isArray(pushRes.existingUnits)) existingDayUnits = pushRes.existingUnits;
+          const resData = (pushRes.data && typeof pushRes.data === "object") ? pushRes.data : pushRes;
+          const inserted = typeof resData.insertedCount === "number" ? resData.insertedCount : (resData.count || 0);
+          const skippedDup = resData.skippedDupCount || 0;
+          const totalKgFmt = Number(resData.totalKg || 0).toFixed(1);
+          const tabName = resData.tabName || wb;
+
+          if (Array.isArray(resData.existingUnits)) existingDayUnits = resData.existingUnits;
           sBox.className = "status-box status-ok";
-          sBox.textContent = pushRes.insertedCount > 0
-            ? t("s1Ok", pushRes.insertedCount, pushRes.totalKg, pushRes.tabName, pushRes.skippedDupCount || 0)
-            : t("s1AllDup", pushRes.skippedDupCount || 0, pushRes.tabName);
+          sBox.textContent = inserted > 0
+            ? t("s1Ok", inserted, totalKgFmt, tabName, skippedDup)
+            : t("s1AllDup", skippedDup, tabName);
         } catch (errPush) {
           setStatusLight("red");
           showStatusError(errPush.message);
@@ -1595,6 +1881,7 @@
         aBox.className = "status-box status-info";
         aBox.textContent = t("s2Skip2026");
         aBox.classList.remove("hidden");
+        schedulePostSendAutoRefreshAndReset();
         return;
       }
 
@@ -1604,6 +1891,7 @@
         aBox.className = "status-box status-info";
         aBox.textContent = t("s2SkipDup");
         aBox.classList.remove("hidden");
+        schedulePostSendAutoRefreshAndReset();
         return;
       }
 
@@ -1644,7 +1932,12 @@
           <div>${esc(t("s2Ok", files.length, files[0] ? files[0].name : res.folderName, Math.max(0, files.length - 1)))}</div>
           <div class="file-pills">${files.map(f => `<span class="file-pill ${driveReq.isDummy ? "dummy" : ""}">${esc(f.name)}</span>`).join("")}</div>
         `;
+
+        // Silent 3.0s pause so staff can read both notifications -> refresh & reset + Undo bar
+        schedulePostSendAutoRefreshAndReset();
       } catch (err) {
+        // Keep form intact on Drive error so staff can tap Retry Backup
+        cancelAutoResetTimer();
         lastFailedDriveReq = driveReq;
         setStatusLight("red");
         aBox.className = "status-box status-warn";
@@ -1760,6 +2053,8 @@
     async function loadFolderForRescan(dfId) {
       const df = archiveFoldersCache.find(x => x.id === dfId);
       if (!df) return;
+      cancelAutoResetTimer();
+      dismissUndoBanner();
       setStatusLight("orange");
       showToast(t("lbLoadingImg"));
       try {
@@ -1777,6 +2072,7 @@
           document.getElementById("inpDateIsoProxy").value = df.dateIso;
           document.getElementById("inpDateDmy").value = isoToDmy(df.dateIso);
         }
+        document.getElementById("scanBadge").classList.add("hidden");
         closeModal("archiveModal");
         updateTargetHint();
         renderPhotoStrip();
@@ -1866,7 +2162,7 @@
     }
 
     // =========================================================================
-    // FORM PHOTO VIEW (SCROLL + SWIPE + TAP LEFT/RIGHT + FILMSTRIP + KEYS)
+    // FORM PHOTO VIEW (SCROLL / SWIPE / TAP ◀ ▶ + ZOOM IN/OUT & DRAG-PAN)
     // =========================================================================
     function openQueuedLightbox(startIdx) {
       if (!photoQueue.length) return;
@@ -1892,17 +2188,25 @@
       }));
       openLightboxGallery(items, startIdx);
 
-      // Fetch any uncached full photos in this same-day folder seamlessly
+      // Fetch any uncached full photos in this same-day folder seamlessly in-place
       const missing = df.files.map(f => f.id).filter(id => !archiveImageCache[id]);
       if (missing.length) {
         try {
           await ensureFolderImagesLoaded(df);
-          const refreshed = df.files.map(f => ({
-            id: f.id, name: f.name, folder: `${df.folderName}/`, sizeKb: f.sizeKb,
-            dataUrl: archiveImageCache[f.id] || ""
-          }));
           if (!document.getElementById("lightboxModal").classList.contains("hidden")) {
-            openLightboxGallery(refreshed, lbIdx);
+            const slides = document.querySelectorAll("#lbCarousel .lb-slide");
+            const thumbs = document.querySelectorAll("#lbFilmstrip .lb-film-thumb");
+            df.files.forEach((f, idx) => {
+              const url = archiveImageCache[f.id] || "";
+              if (!url || !lbItems[idx]) return;
+              lbItems[idx].dataUrl = url;
+              if (slides[idx] && !slides[idx].querySelector("img")) {
+                slides[idx].innerHTML = `<img src="${url}" alt="${esc(f.name || ("Photo " + (idx + 1)))}">`;
+              }
+              if (thumbs[idx] && !thumbs[idx].querySelector("img")) {
+                thumbs[idx].innerHTML = `<img src="${url}" alt="P${idx + 1}"><span class="lb-film-num">${idx + 1}</span>`;
+              }
+            });
           }
           if (!document.getElementById("archiveModal").classList.contains("hidden")) {
             renderArchiveModal();
@@ -1914,11 +2218,13 @@
     function openLightboxGallery(items, startIdx) {
       lbItems = items || [];
       lbIdx = Math.max(0, Math.min(startIdx || 0, lbItems.length - 1));
+      lbZoom = 1; lbPanX = 0; lbPanY = 0;
       const carousel = document.getElementById("lbCarousel");
       const filmstrip = document.getElementById("lbFilmstrip");
+      carousel.classList.remove("is-zoomed", "dragging");
 
       carousel.innerHTML = lbItems.map((it, idx) => `
-        <div class="lb-slide">
+        <div class="lb-slide" data-idx="${idx}">
           ${it.dataUrl
             ? `<img src="${it.dataUrl}" alt="${esc(it.name || ("Photo " + (idx + 1)))}">`
             : `<div style="color:#64748B;font-size:12px;"><span class="spinner"></span> ${esc(t("lbLoadingImg"))}</div>`}
@@ -1940,12 +2246,130 @@
 
       document.getElementById("lightboxModal").classList.remove("hidden");
       updateLightboxHud();
+      updateLightboxZoomControls();
 
       requestAnimationFrame(() => {
         carousel.style.scrollBehavior = "auto";
         carousel.scrollLeft = lbIdx * carousel.clientWidth;
         requestAnimationFrame(() => { carousel.style.scrollBehavior = "smooth"; });
       });
+    }
+
+    function closeLightboxModal() {
+      resetLightboxZoom(false);
+      closeModal("lightboxModal");
+    }
+
+    function getActiveLightboxSlideAndImg() {
+      const slides = document.querySelectorAll("#lbCarousel .lb-slide");
+      const slide = slides[lbIdx] || null;
+      const img = slide ? slide.querySelector("img") : null;
+      return { slide, img };
+    }
+
+    function clampAndRenderLightboxTransform(animate) {
+      const carousel = document.getElementById("lbCarousel");
+      const { slide, img } = getActiveLightboxSlideAndImg();
+      const zoomed = lbZoom > 1.01;
+      carousel.classList.toggle("is-zoomed", zoomed);
+
+      if (slide && img) {
+        if (!zoomed) {
+          lbZoom = 1; lbPanX = 0; lbPanY = 0;
+        } else {
+          const cw = slide.clientWidth || 1;
+          const ch = slide.clientHeight || 1;
+          const boxW = img.offsetWidth || cw;
+          const boxH = img.offsetHeight || ch;
+          let renderedW = boxW, renderedH = boxH;
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            const fit = Math.min(boxW / img.naturalWidth, boxH / img.naturalHeight);
+            renderedW = img.naturalWidth * fit;
+            renderedH = img.naturalHeight * fit;
+          }
+          const maxX = Math.max(0, (renderedW * lbZoom - cw) / 2 + 12);
+          const maxY = Math.max(0, (renderedH * lbZoom - ch) / 2 + 12);
+          lbPanX = Math.max(-maxX, Math.min(maxX, lbPanX));
+          lbPanY = Math.max(-maxY, Math.min(maxY, lbPanY));
+        }
+        img.classList.toggle("zoom-anim", Boolean(animate));
+        img.style.transform = zoomed
+          ? `translate3d(${lbPanX.toFixed(1)}px, ${lbPanY.toFixed(1)}px, 0) scale(${lbZoom.toFixed(3)})`
+          : "";
+      }
+      updateLightboxZoomControls();
+    }
+
+    function updateLightboxZoomControls() {
+      const pct = Math.round(lbZoom * 100);
+      const zoomed = lbZoom > 1.01;
+      const outBtn = document.getElementById("lbZoomOutBtn");
+      const inBtn = document.getElementById("lbZoomInBtn");
+      const resetBtn = document.getElementById("lbZoomResetBtn");
+      const slider = document.getElementById("lbZoomSlider");
+      const btn2x = document.getElementById("lbZoom2xBtn");
+
+      if (outBtn) outBtn.disabled = lbZoom <= LB_MIN_ZOOM + 0.01;
+      if (inBtn) inBtn.disabled = lbZoom >= LB_MAX_ZOOM - 0.01;
+      if (slider) slider.value = lbZoom.toFixed(2);
+      if (resetBtn) {
+        resetBtn.textContent = pct + "%";
+        resetBtn.classList.toggle("active", zoomed);
+      }
+      if (btn2x) {
+        btn2x.classList.toggle("active", Math.abs(lbZoom - 2) < 0.12 || Math.abs(lbZoom - 2.25) < 0.15);
+      }
+
+      const hintEl = document.getElementById("lbSwipeHint");
+      if (hintEl) {
+        if (zoomed) hintEl.textContent = t("lbZoomedHint");
+        else hintEl.textContent = lbItems.length > 1 ? t("lbSwipeHint") : t("lbSingleHint");
+      }
+    }
+
+    function applyZoomAtClientPoint(targetZoom, clientX, clientY, animate) {
+      const nextZoom = Math.max(LB_MIN_ZOOM, Math.min(LB_MAX_ZOOM, targetZoom));
+      const { slide } = getActiveLightboxSlideAndImg();
+      if (!slide || nextZoom <= 1.01) {
+        resetLightboxZoom(animate);
+        return;
+      }
+      const rect = slide.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = (typeof clientX === "number") ? (clientX - cx) : 0;
+      const dy = (typeof clientY === "number") ? (clientY - cy) : 0;
+      const ratio = nextZoom / (lbZoom || 1);
+      lbPanX = dx - (dx - lbPanX) * ratio;
+      lbPanY = dy - (dy - lbPanY) * ratio;
+      lbZoom = nextZoom;
+      clampAndRenderLightboxTransform(animate);
+    }
+
+    function stepLightboxZoom(delta) {
+      const next = Math.round((lbZoom + delta) * 20) / 20;
+      applyZoomAtClientPoint(next, undefined, undefined, true);
+    }
+
+    function onZoomSliderInput(val) {
+      const num = parseFloat(val);
+      if (isNaN(num)) return;
+      applyZoomAtClientPoint(num, undefined, undefined, false);
+    }
+
+    function toggleQuick2xZoom() {
+      if (lbZoom > 1.5) resetLightboxZoom(true);
+      else applyZoomAtClientPoint(2.25, undefined, undefined, true);
+    }
+
+    function resetLightboxZoom(animate) {
+      lbZoom = 1; lbPanX = 0; lbPanY = 0;
+      document.querySelectorAll("#lbCarousel .lb-slide img").forEach(img => {
+        img.classList.toggle("zoom-anim", Boolean(animate));
+        img.style.transform = "";
+      });
+      document.getElementById("lbCarousel").classList.remove("is-zoomed", "dragging");
+      updateLightboxZoomControls();
     }
 
     function stepLightbox(delta) {
@@ -1955,6 +2379,7 @@
 
     function jumpLightbox(targetIdx) {
       if (!lbItems.length) return;
+      if (lbZoom > 1.01) resetLightboxZoom(false);
       lbIdx = Math.max(0, Math.min(targetIdx, lbItems.length - 1));
       const carousel = document.getElementById("lbCarousel");
       carousel.scrollTo({ left: lbIdx * carousel.clientWidth, behavior: "smooth" });
@@ -1972,7 +2397,6 @@
       nextBtn.classList.toggle("hidden", !multi);
       prevBtn.disabled = lbIdx <= 0;
       nextBtn.disabled = lbIdx >= lbItems.length - 1;
-      document.getElementById("lbSwipeHint").textContent = multi ? t("lbSwipeHint") : t("lbSingleHint");
       document.querySelectorAll("#lbFilmstrip .lb-film-thumb").forEach((el, idx) => {
         el.classList.toggle("active", idx === lbIdx);
       });
@@ -1981,6 +2405,7 @@
         <div><b>Folder:</b> <span class="mono">${esc(item.folder)}</span></div>
         <div><b>Size:</b> ~${item.sizeKb} KB</div>
       `;
+      updateLightboxZoomControls();
     }
 
     (function initLightboxGestures() {
@@ -1988,6 +2413,7 @@
       if (!carousel) return;
 
       carousel.addEventListener("scroll", () => {
+        if (lbZoom > 1.01) return;
         if (lbScrollRaf) cancelAnimationFrame(lbScrollRaf);
         lbScrollRaf = requestAnimationFrame(() => {
           const w = carousel.clientWidth || 1;
@@ -1998,6 +2424,12 @@
 
       let wheelLockUntil = 0;
       carousel.addEventListener("wheel", e => {
+        if (e.ctrlKey || e.metaKey || lbZoom > 1.01) {
+          e.preventDefault();
+          const zoomDelta = -e.deltaY * (e.ctrlKey ? 0.012 : 0.0035);
+          applyZoomAtClientPoint(lbZoom + zoomDelta, e.clientX, e.clientY, false);
+          return;
+        }
         if (lbItems.length <= 1) return;
         const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
         if (Math.abs(delta) < 8) return;
@@ -2008,37 +2440,120 @@
         stepLightbox(delta > 0 ? 1 : -1);
       }, { passive: false });
 
-      let isDown = false, startX = 0, startScroll = 0, didDrag = false;
+      let isMouseDown = false, startX = 0, startY = 0, startScroll = 0, startPanX = 0, startPanY = 0, didDrag = false;
       carousel.addEventListener("mousedown", e => {
-        if (lbItems.length <= 1) return;
-        isDown = true; didDrag = false; startX = e.pageX; startScroll = carousel.scrollLeft;
+        if (lbZoom <= 1.01 && lbItems.length <= 1) return;
+        isMouseDown = true; didDrag = false;
+        startX = e.clientX; startY = e.clientY;
+        startScroll = carousel.scrollLeft;
+        startPanX = lbPanX; startPanY = lbPanY;
         carousel.classList.add("dragging");
       });
       window.addEventListener("mousemove", e => {
-        if (!isDown) return;
-        if (Math.abs(e.pageX - startX) > 6) didDrag = true;
-        carousel.scrollLeft = startScroll - (e.pageX - startX);
+        if (!isMouseDown) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) didDrag = true;
+        if (lbZoom > 1.01) {
+          lbPanX = startPanX + dx;
+          lbPanY = startPanY + dy;
+          clampAndRenderLightboxTransform(false);
+        } else {
+          carousel.scrollLeft = startScroll - dx;
+        }
       });
       window.addEventListener("mouseup", () => {
-        if (!isDown) return;
-        isDown = false; carousel.classList.remove("dragging");
-        if (didDrag) jumpLightbox(Math.round(carousel.scrollLeft / (carousel.clientWidth || 1)));
+        if (!isMouseDown) return;
+        isMouseDown = false; carousel.classList.remove("dragging");
+        if (didDrag && lbZoom <= 1.01 && lbItems.length > 1) {
+          jumpLightbox(Math.round(carousel.scrollLeft / (carousel.clientWidth || 1)));
+        }
       });
+
+      carousel.addEventListener("dblclick", e => {
+        e.preventDefault();
+        if (lbZoom > 1.05) resetLightboxZoom(true);
+        else applyZoomAtClientPoint(2.25, e.clientX, e.clientY, true);
+      });
+
       carousel.addEventListener("click", e => {
-        if (lbItems.length <= 1 || didDrag) { didDrag = false; return; }
+        if (didDrag) { didDrag = false; return; }
+        if (lbZoom > 1.01 || lbItems.length <= 1) return;
         const rect = carousel.getBoundingClientRect();
         const relX = (e.clientX - rect.left) / (rect.width || 1);
-        if (relX <= 0.35) stepLightbox(-1);
-        else if (relX >= 0.65) stepLightbox(1);
+        if (relX <= 0.3) stepLightbox(-1);
+        else if (relX >= 0.7) stepLightbox(1);
       });
+
+      // Mobile Touch Pinch-to-Zoom, 1-Finger Pan when Zoomed, & Double-Tap Zoom
+      let pinchStartDist = 0, pinchStartZoom = 1;
+      let touchPanActive = false, tStartX = 0, tStartY = 0, tStartPanX = 0, tStartPanY = 0;
+      let lastTapMs = 0, lastTapX = 0, lastTapY = 0;
+
+      const touchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+      carousel.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          touchPanActive = false;
+          pinchStartDist = touchDist(e.touches[0], e.touches[1]);
+          pinchStartZoom = lbZoom;
+        } else if (e.touches.length === 1) {
+          const t0 = e.touches[0];
+          const now = Date.now();
+          if (now - lastTapMs < 280 && Math.hypot(t0.clientX - lastTapX, t0.clientY - lastTapY) < 28) {
+            e.preventDefault();
+            lastTapMs = 0;
+            if (lbZoom > 1.05) resetLightboxZoom(true);
+            else applyZoomAtClientPoint(2.25, t0.clientX, t0.clientY, true);
+            return;
+          }
+          lastTapMs = now;
+          lastTapX = t0.clientX;
+          lastTapY = t0.clientY;
+
+          if (lbZoom > 1.01) {
+            touchPanActive = true;
+            tStartX = t0.clientX;
+            tStartY = t0.clientY;
+            tStartPanX = lbPanX;
+            tStartPanY = lbPanY;
+          }
+        }
+      }, { passive: false });
+
+      carousel.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const curDist = touchDist(e.touches[0], e.touches[1]);
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          applyZoomAtClientPoint(pinchStartZoom * (curDist / pinchStartDist), midX, midY, false);
+        } else if (e.touches.length === 1 && touchPanActive && lbZoom > 1.01) {
+          e.preventDefault();
+          lbPanX = tStartPanX + (e.touches[0].clientX - tStartX);
+          lbPanY = tStartPanY + (e.touches[0].clientY - tStartY);
+          clampAndRenderLightboxTransform(false);
+        }
+      }, { passive: false });
+
+      carousel.addEventListener("touchend", e => {
+        if (e.touches.length < 2) pinchStartDist = 0;
+        if (e.touches.length === 0) touchPanActive = false;
+      });
+
       window.addEventListener("keydown", e => {
         if (document.getElementById("lightboxModal").classList.contains("hidden")) return;
-        if (e.key === "ArrowLeft") stepLightbox(-1);
-        else if (e.key === "ArrowRight") stepLightbox(1);
-        else if (e.key === "Escape") closeModal("lightboxModal");
+        if (e.key === "ArrowLeft" && lbZoom <= 1.01) stepLightbox(-1);
+        else if (e.key === "ArrowRight" && lbZoom <= 1.01) stepLightbox(1);
+        else if (e.key === "+" || e.key === "=") stepLightboxZoom(0.5);
+        else if (e.key === "-") stepLightboxZoom(-0.5);
+        else if (e.key === "0") resetLightboxZoom(true);
+        else if (e.key === "Escape") closeLightboxModal();
       });
+
       window.addEventListener("resize", () => {
         if (document.getElementById("lightboxModal").classList.contains("hidden")) return;
+        resetLightboxZoom(false);
         carousel.style.scrollBehavior = "auto";
         carousel.scrollLeft = lbIdx * carousel.clientWidth;
         carousel.style.scrollBehavior = "smooth";
@@ -2053,6 +2568,7 @@
     async function triggerPullToRefresh() {
       if (ptrBusy) return;
       ptrBusy = true;
+      cancelAutoResetTimer();
       cancelPendingBannerClear();
       const wrap = document.getElementById("ptrWrap");
       const pill = document.getElementById("ptrPill");
@@ -2207,16 +2723,15 @@
       checkConnectionAndConfig(false);
 
       if (!isAppsScriptHost() && "serviceWorker" in navigator) {
-        let swReloaded = false;
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let refreshingSw = false;
         navigator.serviceWorker.addEventListener("controllerchange", () => {
-          if (!swReloaded) {
-            swReloaded = true;
+          if (hadController && !refreshingSw) {
+            refreshingSw = true;
             window.location.reload();
           }
         });
-        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
-          .then(reg => { reg.update().catch(() => {}); })
-          .catch(() => {});
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
       }
     })();
   </script>
