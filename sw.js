@@ -1,4 +1,4 @@
-// Linen HQE II Scanner — Service Worker (v8)
+// Linen HQE II Scanner — Service Worker (v9)
 // Developed & Maintained by PPK George Chan, Unit Porter HQE II
 const CACHE_NAME = "linen-hqe2-v8";
 const STATIC_ASSETS = [
