@@ -1,6 +1,6 @@
-// Linen HQE II Scanner — Service Worker (v13)
+// Linen HQE II Scanner — Service Worker (v14)
 // Developed & Maintained by PPK George Chan, Unit Porter HQE II
-const CACHE_NAME = "linen-hqe2-v13";
+const CACHE_NAME = "linen-hqe2-v14";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -37,10 +37,10 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Do not intercept Google Apps Script or external API calls
+  // Never intercept Google Apps Script or external API calls
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigation so updates load promptly
+  // Network-first for HTML navigation so updates load immediately
   if (req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/")) {
     event.respondWith(
       fetch(new Request(req.url, { cache: "no-cache" }))
