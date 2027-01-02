@@ -343,10 +343,11 @@
     .tm-author svg { width: 12px; height: 12px; color: var(--blue); flex-shrink: 0; }
     .modal-trademark { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #CBD5E1; text-align: center; }
 
-    /* Modals, X Close Button & Top-Layer Delete Confirmation */
+    /* Modals, X Close Button, Top-Layer Delete & Admin PIN Layers */
     .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.64); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 14px; }
     .modal-bg.lightbox-layer { z-index: 75; }
     .modal-bg.top-layer { z-index: 95; background: rgba(15,23,42,0.74); }
+    .modal-bg.admin-layer { z-index: 102; background: rgba(15,23,42,0.78); }
     .modal-card { background: #FFF; border-radius: 14px; max-width: 460px; width: 100%; padding: 16px; box-shadow: 0 20px 44px rgba(0,0,0,0.28); max-height: 90vh; overflow-y: auto; }
     .modal-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .modal-hdr h3 { margin: 0; font-size: 15.5px; color: var(--navy); }
@@ -364,9 +365,16 @@
     .guard-alert { background: var(--amber-bg); border: 1.5px solid var(--amber); color: var(--amber-tx); border-radius: 10px; padding: 9px 11px; font-size: 11.5px; font-weight: 700; margin-bottom: 10px; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; word-break: break-all; }
 
-    /* Error Log Modal */
-    .errlog-toolbar { display: grid; grid-template-columns: 1.25fr 1fr 0.85fr; gap: 6px; margin-bottom: 10px; }
-    .errlog-toolbar .btn { padding: 8px 8px; font-size: 11.5px; }
+    /* Error Log Modal & Per-Entry Copy */
+    .errlog-toolbar { display: grid; grid-template-columns: 1.25fr 1fr 0.9fr; gap: 6px; margin-bottom: 10px; }
+    .errlog-toolbar .btn { padding: 8px 7px; font-size: 11.5px; }
+    .admin-unlock-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 8px; border-radius: 999px;
+      border: 1px solid var(--green-bd); background: var(--green-bg); color: var(--green-tx);
+      font-size: 10.5px; font-weight: 800; cursor: pointer;
+    }
+    .admin-unlock-pill:hover { background: #D1FAE5; }
     .errlog-item {
       border: 1px solid #E2E8F0; border-radius: 10px; padding: 9px 11px;
       margin-bottom: 8px; background: #FFF; font-size: 11.5px;
@@ -376,8 +384,19 @@
     .errlog-item.lvl-info { border-color: var(--blue-bd); background: #F8FAFC; }
     .errlog-meta {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      margin-bottom: 4px; font-size: 10px; color: #64748B; font-weight: 700; flex-wrap: wrap;
+      margin-bottom: 5px; font-size: 10px; color: #64748B; font-weight: 700; flex-wrap: wrap;
     }
+    .errlog-meta-right {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .errlog-copy-one-btn {
+      border: 1px solid var(--border); background: #FFF; color: var(--navy);
+      border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .errlog-copy-one-btn:hover { background: var(--blue-bg); border-color: var(--blue-bd); color: #1E40AF; }
+    .errlog-copy-one-btn.copied { background: var(--green-bg); border-color: var(--green-bd); color: var(--green-tx); }
     .errlog-tag {
       display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px;
       font-size: 9.5px; font-weight: 800; text-transform: uppercase;
@@ -391,6 +410,11 @@
       background: #0F172A; color: #E2E8F0; font-size: 10.5px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow-y: auto;
+    }
+    .admin-pin-err {
+      margin: -4px 0 10px; padding: 7px 9px; border-radius: 8px;
+      background: var(--red-bg); border: 1px solid var(--red-bd);
+      color: #991B1B; font-size: 11.5px; font-weight: 700;
     }
 
     /* Built-in Archive Browser */
@@ -734,9 +758,12 @@
     <div class="modal-card">
       <div class="modal-hdr">
         <h3 id="archModalTitle">📂 2027 Drive Archive</h3>
-        <button type="button" id="archCloseBtn" class="modal-close-x" onclick="closeModal('archiveModal')" aria-label="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="archAdminLockBtn" class="admin-unlock-pill hidden" onclick="lockAdminSession()">🔓 Lock</button>
+          <button type="button" id="archCloseBtn" class="modal-close-x" onclick="closeModal('archiveModal')" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
       </div>
       <div class="arch-controls">
         <input id="archSearch" type="text" placeholder="Search date, porter, DUMMY..." oninput="renderArchiveModal()">
@@ -751,14 +778,17 @@
     <div class="modal-card">
       <div class="modal-hdr">
         <h3 id="errLogModalTitle">📋 Error &amp; Diagnostic Log</h3>
-        <button type="button" id="errLogCloseBtn" class="modal-close-x" onclick="closeModal('errLogModal')" aria-label="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="errLogAdminLockBtn" class="admin-unlock-pill hidden" onclick="lockAdminSession()">🔓 Lock</button>
+          <button type="button" id="errLogCloseBtn" class="modal-close-x" onclick="closeModal('errLogModal')" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
       </div>
       <div class="errlog-toolbar">
         <button type="button" id="errLogDiagBtn" class="btn btn-primary" onclick="runDiagnosticsTest()">🩺 Test Connection</button>
-        <button type="button" id="errLogCopyBtn" class="btn btn-outline" style="width:100%;" onclick="copyErrorLog()">📋 Copy Log</button>
-        <button type="button" id="errLogClearBtn" class="btn btn-danger-outline" onclick="clearErrorLog()">🧹 Clear</button>
+        <button type="button" id="errLogCopyBtn" class="btn btn-outline" style="width:100%;" onclick="copyErrorLog()">📋 Copy All</button>
+        <button type="button" id="errLogClearBtn" class="btn btn-danger-outline" onclick="requestClearErrorLog()">🧹 Clear</button>
       </div>
       <div id="errLogDiagBox" class="summary-box hidden"></div>
       <div id="errLogList"></div>
@@ -773,6 +803,27 @@
       <div class="grid2">
         <button type="button" id="delConfirmLeftBtn" class="btn btn-danger" style="padding:11px;" onclick="executeConfirmedDelete()">Delete</button>
         <button type="button" id="delCancelRightBtn" class="btn btn-outline" style="width:100%; padding:11px;" onclick="closeModal('deleteConfirmModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PIN VERIFICATION MODAL (Top-Most Layer) -->
+  <div id="adminPinModal" class="modal-bg admin-layer hidden" onclick="if(event.target.id==='adminPinModal') cancelAdminPinModal()">
+    <div class="modal-card" style="border:2px solid var(--navy);">
+      <div class="modal-hdr">
+        <h3 id="adminPinModalTitle">🔐 Admin PIN Required</h3>
+        <button type="button" id="adminPinCloseBtn" class="modal-close-x" onclick="cancelAdminPinModal()" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p id="adminPinDesc" style="font-size:12.5px; color:#475569; margin:0 0 10px;"></p>
+      <div class="field" style="margin-bottom:10px;">
+        <input id="inpAdminPin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter') submitAdminPinModal()">
+      </div>
+      <div id="adminPinErr" class="admin-pin-err hidden"></div>
+      <div class="grid2">
+        <button type="button" id="adminPinCancelBtn" class="btn btn-outline" style="width:100%; padding:10px;" onclick="cancelAdminPinModal()">Cancel</button>
+        <button type="button" id="adminPinSubmitBtn" class="btn btn-primary" style="padding:10px;" onclick="submitAdminPinModal()">Unlock</button>
       </div>
     </div>
   </div>
@@ -811,7 +862,7 @@
       </div>
       <p id="pinModalDesc" style="font-size:12.5px; color:#475569; margin:0 0 10px;">Enter the Unit Porter Access PIN (saved automatically on this phone):</p>
       <div class="field" style="margin-bottom:12px;">
-        <input id="inpPin" type="password" inputmode="numeric" autocomplete="off">
+        <input id="inpPin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter') saveAccessPin()">
       </div>
       <button type="button" id="pinSaveBtn" class="btn btn-primary" onclick="saveAccessPin()">Save PIN</button>
     </div>
@@ -861,8 +912,6 @@
   <script>
     // =========================================================================
     // CONFIGURATION — DEPLOYED APPS SCRIPT /exec WEB APP URL(S)
-    // (When hosted inside 2027 Sheet 2 Apps Script as LinenScannerUI.html,
-    //  google.script.run is used automatically for 2027 calls.)
     // =========================================================================
     const APPS_SCRIPT_URL_2027 = "https://script.google.com/macros/s/AKfycby9lH-JIYLHCd_mFZSZwKXDIE4dKr_TP8NcyUwRnhAYtaRjOX5alRvuOGd7YUpxC8TE/exec";
     const APPS_SCRIPT_URL_2026 = "https://script.google.com/macros/s/AKfycbz8u0aPXqnSOSbcoArWitAjanimhZFfo7bGgmx4C7QNW0OWiwT3vT_fLNhtRbvS0_DC/exec";
@@ -925,7 +974,8 @@
         retryBackup: "🔄 Retry Backup",
         viewLogBtn: "📋 View Log",
         archModalTitle: "📂 2027 Drive Archive", archSearchPh: "Search date, porter, DUMMY...",
-        clearAllDummy: "🧹 Clear Dummy", loadRescan: "🔄 Load for Re-Scan", delBatch: "🗑️ Delete Day",
+        clearAllDummy: "🧹 Clear Dummy", loadRescan: "🔄 Load for Re-Scan",
+        delBatch: "🗑️ Delete Day", delBatchLocked: "🔒 Delete Day",
         archLoading: "Loading 2027 Drive Archive...",
         archEmpty: "No archived day folders match your filter.",
         delTitlePhoto: "Delete Photo?", delTitleBatch: "Delete Day Folder?", delTitleAllDummy: "Delete All Dummy Photos?",
@@ -939,11 +989,24 @@
         errLogModalTitle: "📋 Error & Diagnostic Log",
         errLogDiagBtn: "🩺 Test Connection",
         errLogTestingBtn: "Testing...",
-        errLogCopyBtn: "📋 Copy Log",
+        errLogCopyAllBtn: "📋 Copy All",
+        errLogCopyOneBtn: "📋 Copy",
+        errLogCopiedOneBtn: "✓ Copied",
         errLogClearBtn: "🧹 Clear",
+        errLogClearLockedBtn: "🔒 Clear",
         errLogEmpty: "No errors recorded on this device.",
-        errLogCopied: "Error log copied to clipboard.",
+        errLogCopied: "Full error log copied to clipboard.",
+        errLogCopiedOne: "Selected error log copied to clipboard.",
         errLogCleared: "Error log cleared.",
+        adminPinTitle: "🔐 Admin PIN Required",
+        adminPinReasonClearLog: "Enter the Admin PIN to clear this device's error log:",
+        adminPinReasonDeleteArchive: "Enter the Admin PIN to delete real archived Drive photo(s):",
+        adminPinUnlockBtn: "Unlock",
+        adminPinCheckingBtn: "Checking...",
+        adminPinLockBtn: "🔓 Lock",
+        adminPinLockedToast: "🔒 Admin access locked.",
+        adminPinInvalid: "Invalid Admin PIN. Please try again.",
+        adminPinEmpty: "Please enter the Admin PIN.",
         scanToast: "Scan complete — review rows below.",
         archLoadedToast: n => `Loaded ${n} archived photo(s) for re-scan.`,
         lbSwipeHint: "Swipe/scroll or tap ◀ ▶ to switch • Pinch, double-tap, or +/− to zoom",
@@ -1004,7 +1067,8 @@
         retryBackup: "🔄 Cuba Semula Sandaran",
         viewLogBtn: "📋 Lihat Log",
         archModalTitle: "📂 Arkib Drive 2027", archSearchPh: "Cari tarikh, porter, DUMMY...",
-        clearAllDummy: "🧹 Padam Ujian", loadRescan: "🔄 Muat Imbas Semula", delBatch: "🗑️ Padam Hari",
+        clearAllDummy: "🧹 Padam Ujian", loadRescan: "🔄 Muat Imbas Semula",
+        delBatch: "🗑️ Padam Hari", delBatchLocked: "🔒 Padam Hari",
         archLoading: "Memuatkan Arkib Drive 2027...",
         archEmpty: "Tiada folder hari yang sepadan.",
         delTitlePhoto: "Padam Gambar?", delTitleBatch: "Padam Folder Hari?", delTitleAllDummy: "Padam Semua Gambar Ujian?",
@@ -1018,11 +1082,24 @@
         errLogModalTitle: "📋 Log Ralat & Diagnostik",
         errLogDiagBtn: "🩺 Uji Sambungan",
         errLogTestingBtn: "Menguji...",
-        errLogCopyBtn: "📋 Salin Log",
+        errLogCopyAllBtn: "📋 Salin Semua",
+        errLogCopyOneBtn: "📋 Salin",
+        errLogCopiedOneBtn: "✓ Disalin",
         errLogClearBtn: "🧹 Padam",
+        errLogClearLockedBtn: "🔒 Padam",
         errLogEmpty: "Tiada ralat direkodkan pada peranti ini.",
-        errLogCopied: "Log ralat disalin ke papan keratan.",
+        errLogCopied: "Semua log ralat disalin ke papan keratan.",
+        errLogCopiedOne: "Log ralat dipilih disalin ke papan keratan.",
         errLogCleared: "Log ralat dipadamkan.",
+        adminPinTitle: "🔐 PIN Admin Diperlukan",
+        adminPinReasonClearLog: "Masukkan PIN Admin untuk memadam log ralat peranti ini:",
+        adminPinReasonDeleteArchive: "Masukkan PIN Admin untuk memadam gambar arkib sebenar:",
+        adminPinUnlockBtn: "Buka Kunci",
+        adminPinCheckingBtn: "Menyemak...",
+        adminPinLockBtn: "🔓 Kunci",
+        adminPinLockedToast: "🔒 Akses Admin dikunci semula.",
+        adminPinInvalid: "PIN Admin tidak sah. Sila cuba semula.",
+        adminPinEmpty: "Sila masukkan PIN Admin.",
         scanToast: "Imbasan selesai — semak baris di bawah.",
         archLoadedToast: n => `${n} gambar arkib dimuat untuk imbas semula.`,
         lbSwipeHint: "Leret/tatal atau tekan ◀ ▶ tukar foto • Cubit, dwi-tekan, atau +/− untuk zum",
@@ -1045,21 +1122,21 @@
     const GUIDE_SECTIONS = {
       en: [
         { title: "1. Quick Start (Handwritten & Computerized Forms)", html: "<ol><li>Capture or select Linen Weighting Form photo(s) in page order — supports handwritten, typed/printed, and creased or curved sheets.</li><li>Tap <b>Scan</b>, review <b>Session Details</b> and extracted rows, then tap <b>Send</b>.</li><li>For 2027 dates, photos are backed up to Google Drive 1 page at a time right after rows are saved.</li></ol>" },
-        { title: "2. Status Light, Pull-to-Refresh & Error Log", html: "<ul><li>🟢 <b>Green:</b> Ready.</li><li>🟠 <b>Orange:</b> Scanning, refreshing, or sending.</li><li>🔴 <b>Red:</b> Offline, Access PIN required, or check <b>Log</b> at the top right.</li><li>Tap <b>Log</b> anytime to inspect errors, copy diagnostic reports, or run <b>🩺 Test Connection</b>.</li></ul>" },
+        { title: "2. Status Light, Error Log & Admin PIN Lock", html: "<ul><li>🟢 <b>Green:</b> Ready. 🟠 <b>Orange:</b> Working. 🔴 <b>Red:</b> Offline, PIN needed, or check <b>Log</b> at top right.</li><li>Tap <b>Log</b> anytime to run <b>🩺 Test Connection</b>, tap <b>📋 Copy</b> on a specific error entry, or tap <b>📋 Copy All</b> to share full diagnostics.</li><li>Clearing the Error Log and deleting real 2027 Drive Archive photos are protected by <b>Admin PIN</b> when configured.</li></ul>" },
         { title: "3. Bidirectional AM/PM & Time Sync", html: "<ul><li>Tapping the <b>☀️ AM / 🌤️ PM</b> pill automatically shifts the row's time by ±12 hours.</li><li>Changing the time input automatically flips the <b>AM / PM</b> session pill.</li></ul>" },
         { title: "4. PM Continuation & Same-Unit Guard", html: "<ul><li>If a PM porter continues empty rows on the same AM page, already-recorded AM rows are skipped automatically with zero Sheet 2 duplication.</li><li>If the same unit is requested again or marked as a shortfall, backup photo archiving is enforced and asks for confirmation before sending.</li></ul>" },
         { title: "5. Dummy / Test Mode", html: "<ul><li>Turn on <b>🧪 Dummy</b> in Session Details to test without touching Sheet 2.</li><li>Dummy photos are saved with <code>_DUMMY_</code> and can be removed in 1 tap via <b>Archive → Clear Dummy</b>.</li></ul>" },
         { title: "6. Photo Zoom, Silent 3s Auto-Reset & Undo", html: "<ul><li>In <b>Form Photo View</b>, pinch with 2 fingers, double-tap, or use <b>− / slider / + / 100% / 2×</b> to zoom up to 400%, then drag to inspect handwriting &amp; stamps.</li><li>3 seconds after <b>Sent Rows</b> &amp; <b>Backed Up</b> appear, the app silently refreshes &amp; resets for the next scan — tap <b>↩️ Undo</b> anytime to restore the cleared session.</li></ul>" },
-        { title: "7. Recovery & Archive Browser", html: "<ul><li>Same-day photos are grouped in one day folder with up to 2 combined porter names (e.g. <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tap <b>Archive</b> to swipe/scroll through same-day photos, tap <b>Load for Re-Scan</b> to recover a day, or delete photos safely to Google Drive Trash (30-day recovery).</li></ul>" }
+        { title: "7. Recovery & Archive Browser", html: "<ul><li>Same-day photos are grouped in one day folder with up to 2 combined porter names (e.g. <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tap <b>Archive</b> to swipe/scroll through same-day photos, tap <b>Load for Re-Scan</b> to recover a day, or delete photos safely to Google Drive Trash (30-day recovery; real archive deletions require Admin PIN).</li></ul>" }
       ],
       bm: [
         { title: "1. Mula Pantas (Borang Bertulis & Berkomputer)", html: "<ol><li>Ambil atau pilih gambar Borang Timbangan Linen mengikut urutan muka surat — menyokong tulisan tangan, cetakan komputer, serta kertas berkedut/melengkung.</li><li>Tekan <b>Imbas</b>, semak <b>Butiran Sesi</b> serta baris diekstrak, kemudian tekan <b>Hantar</b>.</li><li>Untuk tarikh 2027, gambar disandarkan ke Google Drive satu demi satu selepas baris disimpan.</li></ol>" },
-        { title: "2. Lampu Status, Tarik Segar Semula & Log Ralat", html: "<ul><li>🟢 <b>Hijau:</b> Sedia digunakan.</li><li>🟠 <b>Jingga:</b> Sedang mengimbas, menyegar atau menghantar.</li><li>🔴 <b>Merah:</b> Luar talian, PIN Akses diperlukan, atau semak butang <b>Log</b> di penjuru kanan atas.</li><li>Tekan <b>Log</b> untuk menyemak butiran ralat, salin laporan, atau jalankan <b>🩺 Uji Sambungan</b>.</li></ul>" },
+        { title: "2. Lampu Status, Log Ralat & Kunci PIN Admin", html: "<ul><li>🟢 <b>Hijau:</b> Sedia. 🟠 <b>Jingga:</b> Memproses. 🔴 <b>Merah:</b> Luar talian, PIN diperlukan, atau semak <b>Log</b> di penjuru kanan atas.</li><li>Tekan <b>Log</b> untuk jalankan <b>🩺 Uji Sambungan</b>, tekan <b>📋 Salin</b> pada satu ralat tertentu, atau <b>📋 Salin Semua</b>.</li><li>Memadam Log Ralat dan memadam gambar arkib sebenar 2027 dilindungi oleh <b>PIN Admin</b> apabila ditetapkan.</li></ul>" },
         { title: "3. Selari Dua Arah AM/PM & Masa", html: "<ul><li>Menekan pil <b>☀️ AM / 🌤️ PM</b> melaraskan masa ±12 jam secara automatik.</li><li>Mengubah masa juga akan menukar pil sesi <b>AM / PM</b> secara automatik.</li></ul>" },
         { title: "4. Sambungan PM & Guard Unit Sama", html: "<ul><li>Jika porter PM menyambung baris kosong pada muka surat AM yang sama, baris AM sedia ada dilangkau secara automatik tanpa pendua di Sheet 2.</li><li>Jika unit sama diminta semula atau terdapat kekurangan (shortfall), sandaran foto diwajibkan dan meminta pengesahan sebelum dihantar.</li></ul>" },
         { title: "5. Mod Ujian (Dummy)", html: "<ul><li>Aktifkan <b>🧪 Ujian</b> dalam Butiran Sesi untuk membuat ujian tanpa menulis ke Sheet 2.</li><li>Gambar ujian ditandakan <code>_DUMMY_</code> dan boleh dipadam melalui <b>Arkib → Padam Ujian</b>.</li></ul>" },
         { title: "6. Zum Foto, Auto-Reset 3s & Undo", html: "<ul><li>Dalam <b>Paparan Gambar Borang</b>, cubit 2 jari, dwi-tekan, atau guna <b>− / pelaras / + / 100% / 2×</b> untuk zum sehingga 400%, dan seret untuk menyemak tulisan tangan &amp; cop.</li><li>3 saat selepas notifikasi <b>Baris Dihantar</b> &amp; <b>Disandarkan</b>, aplikasi akan segar semula &amp; set semula secara automatik — tekan <b>↩️ Undo</b> untuk memulihkan semula sesi tersebut.</li></ul>" },
-        { title: "7. Pemulihan & Pelayar Arkib", html: "<ul><li>Foto pada hari sama dikumpul dalam satu folder hari dengan gabungan 2 nama porter (cth: <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tekan <b>Arkib</b> untuk leret/tatal gambar hari sama, tekan <b>Muat Imbas Semula</b> untuk memulihkan data, atau padam gambar ke Sampah Google Drive (boleh dipulihkan dalam 30 hari).</li></ul>" }
+        { title: "7. Pemulihan & Pelayar Arkib", html: "<ul><li>Foto pada hari sama dikumpul dalam satu folder hari dengan gabungan 2 nama porter (cth: <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tekan <b>Arkib</b> untuk leret/tatal gambar hari sama, tekan <b>Muat Imbas Semula</b> untuk memulihkan data, atau padam gambar ke Sampah Google Drive (pemadaman arkib sebenar memerlukan PIN Admin).</li></ul>" }
       ]
     };
 
@@ -1074,6 +1151,11 @@
 
     let accessPin = "";
     try { accessPin = localStorage.getItem(STORAGE_PIN_KEY) || ""; } catch (e) {}
+
+    // Admin PIN state (stored in RAM only — never saved to localStorage on shared phones)
+    let adminPinRequired = false;
+    let sessionAdminPin = "";
+    let pendingAdminCallback = null;
 
     let errorLogs = [];
     let unreadErrorCount = 0;
@@ -1116,7 +1198,120 @@
     const LB_MIN_ZOOM = 1, LB_MAX_ZOOM = 4;
 
     // =========================================================================
-    // ERROR LOG & DIAGNOSTICS ENGINE
+    // ADMIN PIN GUARD (PROTECTS CLEAR ERROR LOG & REAL ARCHIVE DELETIONS)
+    // =========================================================================
+    function updateAdminLockUI() {
+      const showUnlockPill = Boolean(adminPinRequired && sessionAdminPin);
+      const errLockBtn = document.getElementById("errLogAdminLockBtn");
+      const archLockBtn = document.getElementById("archAdminLockBtn");
+      if (errLockBtn) {
+        errLockBtn.textContent = t("adminPinLockBtn");
+        errLockBtn.classList.toggle("hidden", !showUnlockPill);
+      }
+      if (archLockBtn) {
+        archLockBtn.textContent = t("adminPinLockBtn");
+        archLockBtn.classList.toggle("hidden", !showUnlockPill);
+      }
+      const clearBtn = document.getElementById("errLogClearBtn");
+      if (clearBtn) {
+        clearBtn.textContent = (adminPinRequired && !sessionAdminPin)
+          ? t("errLogClearLockedBtn")
+          : t("errLogClearBtn");
+      }
+    }
+
+    function lockAdminSession() {
+      sessionAdminPin = "";
+      updateAdminLockUI();
+      if (!document.getElementById("archiveModal").classList.contains("hidden")) {
+        renderArchiveModal();
+      }
+      showToast(t("adminPinLockedToast"));
+    }
+
+    function requireAdminAuthorization(reasonText, onAuthorized, forcePrompt) {
+      if (!adminPinRequired && !forcePrompt) {
+        if (typeof onAuthorized === "function") onAuthorized("");
+        return;
+      }
+      if (!forcePrompt && sessionAdminPin) {
+        if (typeof onAuthorized === "function") onAuthorized(sessionAdminPin);
+        return;
+      }
+      pendingAdminCallback = onAuthorized;
+      document.getElementById("adminPinModalTitle").textContent = t("adminPinTitle");
+      document.getElementById("adminPinDesc").textContent = reasonText || t("adminPinReasonClearLog");
+      document.getElementById("adminPinCancelBtn").textContent = t("delCancel");
+      document.getElementById("adminPinSubmitBtn").textContent = t("adminPinUnlockBtn");
+      document.getElementById("adminPinSubmitBtn").disabled = false;
+      const errEl = document.getElementById("adminPinErr");
+      errEl.textContent = "";
+      errEl.classList.add("hidden");
+      const inp = document.getElementById("inpAdminPin");
+      inp.value = "";
+      document.getElementById("adminPinModal").classList.remove("hidden");
+      setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+    }
+
+    function cancelAdminPinModal() {
+      pendingAdminCallback = null;
+      closeModal("adminPinModal");
+    }
+
+    async function submitAdminPinModal() {
+      const inp = document.getElementById("inpAdminPin");
+      const errEl = document.getElementById("adminPinErr");
+      const btn = document.getElementById("adminPinSubmitBtn");
+      const entered = String(inp.value || "").trim();
+
+      if (!entered) {
+        errEl.textContent = t("adminPinEmpty");
+        errEl.classList.remove("hidden");
+        inp.focus();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner spinner-white"></span> ${esc(t("adminPinCheckingBtn"))}`;
+      errEl.classList.add("hidden");
+
+      try {
+        const res = await callBackend("verifyAdminPin", { adminPin: entered }, "2027");
+        if (res && res.authError) {
+          closeModal("adminPinModal");
+          pendingAdminCallback = null;
+          showToast(t("errInvalidPin"));
+          openPinModal();
+          return;
+        }
+        if (!res || !res.ok || !res.valid) {
+          errEl.textContent = (res && res.error) ? res.error : t("adminPinInvalid");
+          errEl.classList.remove("hidden");
+          inp.select();
+          return;
+        }
+
+        sessionAdminPin = entered;
+        adminPinRequired = Boolean(res.adminPinRequired !== false);
+        updateAdminLockUI();
+        const cb = pendingAdminCallback;
+        pendingAdminCallback = null;
+        closeModal("adminPinModal");
+        if (!document.getElementById("archiveModal").classList.contains("hidden")) {
+          renderArchiveModal();
+        }
+        if (typeof cb === "function") await cb(sessionAdminPin);
+      } catch (err) {
+        errEl.textContent = err.message || t("adminPinInvalid");
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t("adminPinUnlockBtn");
+      }
+    }
+
+    // =========================================================================
+    // ERROR LOG & DIAGNOSTICS ENGINE (WITH COPY SPECIFIC ERROR ENTRY)
     // =========================================================================
     function formatNowStamp() {
       const d = new Date();
@@ -1172,6 +1367,7 @@
     function openErrorLogModal() {
       unreadErrorCount = 0;
       updateErrorLogBadge();
+      updateAdminLockUI();
       renderErrorLogList();
       document.getElementById("errLogModal").classList.remove("hidden");
     }
@@ -1193,7 +1389,10 @@
                 <span class="errlog-tag ${lvl}">${esc(lvl.toUpperCase())}</span>
                 <span class="mono" style="margin-left:5px;">[${esc(item.action)}]</span>
               </span>
-              <span>${esc(item.ts)} • ${netLbl}</span>
+              <span class="errlog-meta-right">
+                <span>${esc(item.ts)} • ${netLbl}</span>
+                <button type="button" class="errlog-copy-one-btn" onclick="copySingleErrorLog('${esc(item.id)}', this)">${esc(t("errLogCopyOneBtn"))}</button>
+              </span>
             </div>
             <div class="errlog-msg">${esc(item.message)}</div>
             ${item.detail ? `<div class="errlog-detail">${esc(item.detail)}</div>` : ""}
@@ -1202,45 +1401,49 @@
       }).join("");
     }
 
-    async function runDiagnosticsTest() {
-      const btn = document.getElementById("errLogDiagBtn");
-      const box = document.getElementById("errLogDiagBox");
-      btn.disabled = true;
-      btn.innerHTML = `<span class="spinner spinner-white"></span> ${esc(t("errLogTestingBtn"))}`;
-      box.classList.remove("hidden");
-      box.innerHTML = `<span class="spinner"></span> ${esc(t("errLogTestingBtn"))}`;
-
-      const t0 = Date.now();
+    async function copyTextToClipboard(text) {
       try {
-        const res = await callBackend("diagnose", {}, "2027");
-        const ms = Date.now() - t0;
-        if (!res || !res.ok) {
-          const errMsg = (res && res.error) ? res.error : "Diagnostics failed";
-          box.innerHTML = `<div style="color:var(--red);font-weight:700;">⚠️ ${esc(errMsg)} (${ms} ms)</div>`;
-          return;
-        }
-        const skippedStr = (Array.isArray(res.skipped404Models) && res.skipped404Models.length)
-          ? ` (404-cached: ${res.skipped404Models.join(", ")})`
-          : "";
-        box.innerHTML = `
-          <div><b>Latency:</b> ${ms} ms (${isAppsScriptHost() ? "Apps Script Host" : "GitHub PWA Fetch"})</div>
-          <div><b>Sheet 2:</b> ${res.spreadsheetOk ? "✅" : "❌"} ${esc(res.spreadsheetName || "-")}</div>
-          <div><b>Today Tab:</b> ${esc(res.todayTabName || "-")}</div>
-          <div><b>Gemini API Key:</b> ${res.geminiKeySet ? "✅ Set" : "❌ Missing"} • <b>Cloud Vision Key:</b> ${res.visionKeySet ? "✅ Set (Hybrid)" : "Optional (Not set)"}</div>
-          <div><b>OCR Priority:</b> <span class="mono">${esc((res.primaryModels || []).join(" → ") + skippedStr)}</span></div>
-          <div><b>Drive Archive:</b> ${res.driveOk ? "✅ " + esc(res.archiveFolderPath) + ` (${res.archiveFileCount} files)` : "❌ " + esc(res.driveError || "Error")}</div>
-        `;
-        recordErrorLog(
-          res.driveOk && res.spreadsheetOk && res.geminiKeySet ? "info" : "warn",
-          "diagnose",
-          `Diagnostics ${res.driveOk && res.spreadsheetOk ? "OK" : "Warning"} (${ms} ms)`,
-          `Sheet: ${res.spreadsheetOk ? "OK" : "FAIL"} | Tab: ${res.todayTabName} | Drive: ${res.driveOk ? res.archiveFolderPath + " (" + res.archiveFileCount + " files)" : res.driveError}`
-        );
-      } catch (err) {
-        box.innerHTML = `<div style="color:var(--red);font-weight:700;">❌ ${esc(err.message || String(err))}</div>`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = t("errLogDiagBtn");
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (e2) {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+    }
+
+    async function copySingleErrorLog(entryId, btnEl) {
+      const idx = errorLogs.findIndex(e => String(e.id) === String(entryId));
+      if (idx === -1) return;
+      const e = errorLogs[idx];
+      const text = [
+        "=== LINEN HQE II SCANNER — ERROR ENTRY ===",
+        `Time: ${e.ts}`,
+        `Level: ${String(e.level).toUpperCase()}`,
+        `Action: ${e.action}`,
+        `Workbook Year: ${e.year} (${e.online ? "Online" : "Offline"})`,
+        `Host Mode: ${isAppsScriptHost() ? "Apps Script HtmlService" : "PWA / Fetch"}`,
+        `Message: ${e.message}`,
+        e.detail ? `Detail:\n${e.detail}` : ""
+      ].filter(Boolean).join("\n");
+
+      await copyTextToClipboard(text);
+      showToast(t("errLogCopiedOne"));
+
+      if (btnEl) {
+        btnEl.classList.add("copied");
+        btnEl.textContent = t("errLogCopiedOneBtn");
+        setTimeout(() => {
+          btnEl.classList.remove("copied");
+          btnEl.textContent = t("errLogCopyOneBtn");
+        }, 1600);
       }
     }
 
@@ -1262,28 +1465,69 @@
         (e.detail ? `\nDetail: ${e.detail}` : "")
       )).join("\n-----------------------------------------------------\n");
 
-      const fullText = header + "\n\n" + (body || "(No errors logged)");
-      try {
-        await navigator.clipboard.writeText(fullText);
-        showToast(t("errLogCopied"));
-      } catch (e) {
-        const ta = document.createElement("textarea");
-        ta.value = fullText;
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand("copy"); showToast(t("errLogCopied")); } catch (e2) {}
-        document.body.removeChild(ta);
-      }
+      await copyTextToClipboard(header + "\n\n" + (body || "(No errors logged)"));
+      showToast(t("errLogCopied"));
     }
 
-    function clearErrorLog() {
-      errorLogs = [];
-      unreadErrorCount = 0;
-      try { localStorage.removeItem(STORAGE_ERRLOG_KEY); } catch (e) {}
-      document.getElementById("errLogDiagBox").classList.add("hidden");
-      updateErrorLogBadge();
-      renderErrorLogList();
-      showToast(t("errLogCleared"));
+    function requestClearErrorLog() {
+      if (!errorLogs.length) {
+        showToast(t("errLogEmpty"));
+        return;
+      }
+      requireAdminAuthorization(t("adminPinReasonClearLog"), () => {
+        errorLogs = [];
+        unreadErrorCount = 0;
+        try { localStorage.removeItem(STORAGE_ERRLOG_KEY); } catch (e) {}
+        document.getElementById("errLogDiagBox").classList.add("hidden");
+        updateErrorLogBadge();
+        renderErrorLogList();
+        showToast(t("errLogCleared"));
+      });
+    }
+
+    async function runDiagnosticsTest() {
+      const btn = document.getElementById("errLogDiagBtn");
+      const box = document.getElementById("errLogDiagBox");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner spinner-white"></span> ${esc(t("errLogTestingBtn"))}`;
+      box.classList.remove("hidden");
+      box.innerHTML = `<span class="spinner"></span> ${esc(t("errLogTestingBtn"))}`;
+
+      const t0 = Date.now();
+      try {
+        const res = await callBackend("diagnose", {}, "2027");
+        const ms = Date.now() - t0;
+        if (!res || !res.ok) {
+          const errMsg = (res && res.error) ? res.error : "Diagnostics failed";
+          box.innerHTML = `<div style="color:var(--red);font-weight:700;">⚠️ ${esc(errMsg)} (${ms} ms)</div>`;
+          return;
+        }
+        adminPinRequired = Boolean(res.adminPinSet);
+        updateAdminLockUI();
+
+        const skippedStr = (Array.isArray(res.skipped404Models) && res.skipped404Models.length)
+          ? ` (404-cached: ${res.skipped404Models.join(", ")})`
+          : "";
+        box.innerHTML = `
+          <div><b>Latency:</b> ${ms} ms (${isAppsScriptHost() ? "Apps Script Host" : "GitHub PWA Fetch"})</div>
+          <div><b>Sheet 2:</b> ${res.spreadsheetOk ? "✅" : "❌"} ${esc(res.spreadsheetName || "-")}</div>
+          <div><b>Today Tab:</b> ${esc(res.todayTabName || "-")}</div>
+          <div><b>Gemini API Key:</b> ${res.geminiKeySet ? "✅ Set" : "❌ Missing"} • <b>Admin PIN:</b> ${res.adminPinSet ? "🔒 Active" : "Off"}</div>
+          <div><b>OCR Priority:</b> <span class="mono">${esc((res.primaryModels || []).join(" → ") + skippedStr)}</span></div>
+          <div><b>Drive Archive:</b> ${res.driveOk ? "✅ " + esc(res.archiveFolderPath) + ` (${res.archiveFileCount} files)` : "❌ " + esc(res.driveError || "Error")}</div>
+        `;
+        recordErrorLog(
+          res.driveOk && res.spreadsheetOk && res.geminiKeySet ? "info" : "warn",
+          "diagnose",
+          `Diagnostics ${res.driveOk && res.spreadsheetOk ? "OK" : "Warning"} (${ms} ms)`,
+          `Sheet: ${res.spreadsheetOk ? "OK" : "FAIL"} | Tab: ${res.todayTabName} | AdminPIN: ${res.adminPinSet ? "Active" : "Off"} | Drive: ${res.driveOk ? res.archiveFolderPath + " (" + res.archiveFileCount + " files)" : res.driveError}`
+        );
+      } catch (err) {
+        box.innerHTML = `<div style="color:var(--red);font-weight:700;">❌ ${esc(err.message || String(err))}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t("errLogDiagBtn");
+      }
     }
 
     window.addEventListener("error", ev => {
@@ -1348,13 +1592,12 @@
       const body = Object.assign({ action, pin: accessPin }, payloadObj || {});
       const tStart = Date.now();
 
-      // Use google.script.run when inside 2027 Apps Script host (unless routing explicitly to 2026 Web App)
       if (isAppsScriptHost() && (targetYear !== "2026" || !getEndpointForYear("2026"))) {
         return new Promise((resolve, reject) => {
           google.script.run
             .withSuccessHandler(res => {
               const out = res || { ok: false, error: "Empty response from Apps Script" };
-              if (!out.ok) {
+              if (!out.ok && !out.adminAuthError) {
                 recordErrorLog(out.authError ? "warn" : "error", action, out.error || "Apps Script returned ok:false", out.errorStack || `Elapsed: ${Date.now() - tStart}ms`);
               } else if (out.archiveWarning) {
                 recordErrorLog("warn", action, "Drive Archive Warning: " + out.archiveWarning, `Elapsed: ${Date.now() - tStart}ms`);
@@ -1412,7 +1655,7 @@
             throw new Error(`Non-JSON response on "${action}" — run authorizeLinenScanner() & deploy New Version in Apps Script. Snippet: ${rawText.slice(0, 140)}`);
           }
 
-          if (parsed && !parsed.ok) {
+          if (parsed && !parsed.ok && !parsed.adminAuthError) {
             recordErrorLog(
               parsed.authError ? "warn" : "error",
               action,
@@ -1548,8 +1791,8 @@
       document.getElementById("errLogModalTitle").textContent = t("errLogModalTitle");
       document.getElementById("errLogCloseBtn").setAttribute("aria-label", t("close"));
       document.getElementById("errLogDiagBtn").textContent = t("errLogDiagBtn");
-      document.getElementById("errLogCopyBtn").textContent = t("errLogCopyBtn");
-      document.getElementById("errLogClearBtn").textContent = t("errLogClearBtn");
+      document.getElementById("errLogCopyBtn").textContent = t("errLogCopyAllBtn");
+      document.getElementById("adminPinCloseBtn").setAttribute("aria-label", t("close"));
       document.getElementById("guideModalTitle").textContent = t("guideModalTitle");
       document.getElementById("guideLangBtn").textContent = "🌐 " + t("langTab");
       document.getElementById("guideCloseBtn").setAttribute("aria-label", t("close"));
@@ -1563,6 +1806,7 @@
 
       setStatusLight(statusLedState);
       updateErrorLogBadge();
+      updateAdminLockUI();
       updateTargetHint();
       updateCallerHint();
       updateDummyUI();
@@ -2397,9 +2641,10 @@
     }
 
     // =========================================================================
-    // BUILT-IN 2027 ARCHIVE BROWSER + CHUNKED THUMBNAILS + DELETE CONFIRMATION
+    // BUILT-IN 2027 ARCHIVE BROWSER + CHUNKED THUMBNAILS + ADMIN-LOCKED DELETE
     // =========================================================================
     async function openArchiveModal() {
+      updateAdminLockUI();
       document.getElementById("archiveModal").classList.remove("hidden");
       await fetchAndRenderArchive();
     }
@@ -2442,32 +2687,35 @@
         return;
       }
 
-      el.innerHTML = list.map(df => `
-        <div class="arch-folder-group ${df.isDummy ? "is-dummy" : ""}">
-          <div class="arch-folder-hdr">
-            <div>
-              <div class="arch-folder-title">📁 ${esc(df.folderName)}/</div>
-              <div style="font-size:10.5px;color:#64748B;">2027 / ${esc(df.monthKey)} • ${df.files.length} photo(s)</div>
-            </div>
-            ${df.isDummy ? '<span class="pill-dummy">DUMMY</span>' : '<span class="pill pill-blue">2027</span>'}
-          </div>
-          <div class="arch-thumbs">
-            ${df.files.map((f, i) => `
-              <div class="arch-thumb">
-                <button type="button" class="thumb-del" onclick="event.stopPropagation(); requestDeletePhoto('${esc(df.id)}','${esc(f.id)}')">✕</button>
-                ${archiveImageCache[f.id]
-                  ? `<img src="${archiveImageCache[f.id]}" onclick="openFolderLightbox('${esc(df.id)}',${i})">`
-                  : `<div class="arch-thumb-ph" id="ath_${esc(f.id)}" onclick="openFolderLightbox('${esc(df.id)}',${i})">🖼️ P${i + 1}</div>`}
-                <div class="arch-thumb-cap"><span>P${i + 1}</span><span>${f.sizeKb}K</span></div>
+      el.innerHTML = list.map(df => {
+        const needsLock = Boolean(!df.isDummy && adminPinRequired && !sessionAdminPin);
+        return `
+          <div class="arch-folder-group ${df.isDummy ? "is-dummy" : ""}">
+            <div class="arch-folder-hdr">
+              <div>
+                <div class="arch-folder-title">📁 ${esc(df.folderName)}/</div>
+                <div style="font-size:10.5px;color:#64748B;">2027 / ${esc(df.monthKey)} • ${df.files.length} photo(s)</div>
               </div>
-            `).join("")}
+              ${df.isDummy ? '<span class="pill-dummy">DUMMY</span>' : '<span class="pill pill-blue">2027</span>'}
+            </div>
+            <div class="arch-thumbs">
+              ${df.files.map((f, i) => `
+                <div class="arch-thumb">
+                  <button type="button" class="thumb-del" onclick="event.stopPropagation(); requestDeletePhoto('${esc(df.id)}','${esc(f.id)}')">✕</button>
+                  ${archiveImageCache[f.id]
+                    ? `<img src="${archiveImageCache[f.id]}" onclick="openFolderLightbox('${esc(df.id)}',${i})">`
+                    : `<div class="arch-thumb-ph" id="ath_${esc(f.id)}" onclick="openFolderLightbox('${esc(df.id)}',${i})">🖼️ P${i + 1}</div>`}
+                  <div class="arch-thumb-cap"><span>P${i + 1}</span><span>${f.sizeKb}K</span></div>
+                </div>
+              `).join("")}
+            </div>
+            <div class="arch-actions">
+              <button type="button" class="btn btn-primary" style="padding:7px;font-size:11.5px;" onclick="loadFolderForRescan('${esc(df.id)}')">${esc(t("loadRescan"))}</button>
+              <button type="button" class="btn btn-danger-outline" style="padding:7px;font-size:11.5px;" onclick="requestDeleteFolder('${esc(df.id)}')">${esc(needsLock ? t("delBatchLocked") : t("delBatch"))}</button>
+            </div>
           </div>
-          <div class="arch-actions">
-            <button type="button" class="btn btn-primary" style="padding:7px;font-size:11.5px;" onclick="loadFolderForRescan('${esc(df.id)}')">${esc(t("loadRescan"))}</button>
-            <button type="button" class="btn btn-danger-outline" style="padding:7px;font-size:11.5px;" onclick="requestDeleteFolder('${esc(df.id)}')">${esc(t("delBatch"))}</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     async function fetchArchiveImagesChunked(fileIds, chunkSize = 3) {
@@ -2565,10 +2813,20 @@
       const df = archiveFoldersCache.find(x => x.id === dfId);
       const f = df && df.files.find(x => x.id === fId);
       if (!f) return;
-      openDeleteConfirmDialog(t("delTitlePhoto"), t("delBodyPhoto", f.name), async () => {
+      const isDummyTarget = Boolean(df.isDummy || f.isDummy);
+
+      const performDelete = async (admPin) => {
         setStatusLight("orange");
         try {
-          const res = await callBackend("deleteArchiveFiles", { fileIds: [fId] }, "2027");
+          const res = await callBackend("deleteArchiveFiles", { fileIds: [fId], adminPin: admPin || "" }, "2027");
+          if (res && res.adminAuthError) {
+            adminPinRequired = true;
+            sessionAdminPin = "";
+            updateAdminLockUI();
+            setStatusLight("green");
+            requireAdminAuthorization(t("adminPinReasonDeleteArchive"), performDelete, true);
+            return;
+          }
           if (!res || !res.ok) throw new Error(res && res.error ? res.error : "Delete failed");
           df.files = df.files.filter(x => x.id !== fId);
           if (!df.files.length) archiveFoldersCache = archiveFoldersCache.filter(x => x.id !== dfId);
@@ -2579,16 +2837,31 @@
         } catch (err) {
           setStatusLight("red"); showToast(err.message);
         }
+      };
+
+      openDeleteConfirmDialog(t("delTitlePhoto"), t("delBodyPhoto", f.name), () => {
+        if (isDummyTarget) performDelete("");
+        else requireAdminAuthorization(t("adminPinReasonDeleteArchive"), performDelete);
       });
     }
 
     function requestDeleteFolder(dfId) {
       const df = archiveFoldersCache.find(x => x.id === dfId);
       if (!df) return;
-      openDeleteConfirmDialog(t("delTitleBatch"), t("delBodyBatch", df.folderName, df.files.length), async () => {
+      const isDummyTarget = Boolean(df.isDummy);
+
+      const performDelete = async (admPin) => {
         setStatusLight("orange");
         try {
-          const res = await callBackend("deleteArchiveFiles", { folderId: dfId, fileIds: [] }, "2027");
+          const res = await callBackend("deleteArchiveFiles", { folderId: dfId, fileIds: [], adminPin: admPin || "" }, "2027");
+          if (res && res.adminAuthError) {
+            adminPinRequired = true;
+            sessionAdminPin = "";
+            updateAdminLockUI();
+            setStatusLight("green");
+            requireAdminAuthorization(t("adminPinReasonDeleteArchive"), performDelete, true);
+            return;
+          }
           if (!res || !res.ok) throw new Error(res && res.error ? res.error : "Delete failed");
           archiveFoldersCache = archiveFoldersCache.filter(x => x.id !== dfId);
           document.getElementById("archCountBadge").textContent = res.archiveFileCount || 0;
@@ -2598,6 +2871,11 @@
         } catch (err) {
           setStatusLight("red"); showToast(err.message);
         }
+      };
+
+      openDeleteConfirmDialog(t("delTitleBatch"), t("delBodyBatch", df.folderName, df.files.length), () => {
+        if (isDummyTarget) performDelete("");
+        else requireAdminAuthorization(t("adminPinReasonDeleteArchive"), performDelete);
       });
     }
 
@@ -3147,6 +3425,8 @@
           if (typeof res.archiveFileCount === "number") {
             document.getElementById("archCountBadge").textContent = res.archiveFileCount;
           }
+          adminPinRequired = Boolean(res.adminPinRequired);
+          updateAdminLockUI();
           if (res.requiresPin && !res.pinValid) {
             setStatusLight("red");
             if (!silentPinPrompt) openPinModal();
