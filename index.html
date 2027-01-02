@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1E293B">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Linen HQE II Scanner</title>
@@ -91,7 +92,7 @@
     }
     .ptr-pill.ready { background: var(--blue-bg); border-color: var(--blue-bd); color: #1E40AF; }
 
-    /* Two-Tier Topbar (No Install App Button) */
+    /* Two-Tier Topbar */
     .topbar-wrap {
       position: sticky;
       top: 0;
@@ -126,6 +127,28 @@
       display: flex; align-items: center; gap: 6px; min-width: 0;
     }
     .wb-name-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+
+    /* Top-Right Error Log Button */
+    .errlog-top-btn {
+      height: 32px; padding: 0 9px; border-radius: 8px;
+      background: rgba(255,255,255,0.1); color: #E2E8F0;
+      border: 1px solid rgba(255,255,255,0.2);
+      font-size: 11px; font-weight: 700; line-height: 1; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .errlog-top-btn:hover { background: rgba(255,255,255,0.2); color: #FFF; }
+    .errlog-top-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .errlog-top-btn.has-errors {
+      background: rgba(239,68,68,0.22);
+      border-color: rgba(252,165,165,0.65);
+      color: #FEE2E2;
+    }
+    .errlog-badge {
+      height: 16px; min-width: 16px; padding: 0 4px; border-radius: 999px;
+      background: var(--red-led); color: #FFF; font-size: 10px; font-weight: 800; line-height: 16px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
 
     /* Color-Coded Status LED */
     .status-led { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; display: inline-block; }
@@ -181,9 +204,14 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; word-break: break-all;
     }
     .file-pill.dummy { border-color: var(--amber-bd); color: var(--amber-tx); }
+    .status-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
     .retry-btn {
-      margin-top: 7px; border: none; border-radius: 7px; padding: 6px 11px;
+      border: none; border-radius: 7px; padding: 6px 11px;
       background: var(--amber); color: #FFF; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .view-log-inline-btn {
+      border: 1px solid rgba(153,27,27,0.28); border-radius: 7px; padding: 6px 10px;
+      background: rgba(255,255,255,0.85); color: #7F1D1D; font-size: 11.5px; font-weight: 700; cursor: pointer;
     }
 
     /* Post-Reset Undo Recovery Bar (No Countdown Timer) */
@@ -267,7 +295,7 @@
     .btn-danger-outline { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); font-size: 12px; }
     .btn-outline { background: #FFF; color: var(--navy); border: 1px solid var(--border); padding: 6px 9px; font-size: 11px; width: auto; border-radius: 7px; }
 
-    /* Session Form & Clean dd/MM/yyyy Date Display (No Format Hint) */
+    /* Session Form & Clean dd/MM/yyyy Date Display */
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .full-col { grid-column: 1 / -1; }
     .field label { display: block; font-size: 10.5px; font-weight: 800; color: var(--slate); margin-bottom: 3px; }
@@ -302,6 +330,7 @@
     .dur-box { text-align: center; font-weight: 700; font-size: 11.5px; color: var(--navy); }
     .icon-btn { background: none; border: none; color: var(--red); font-size: 15px; cursor: pointer; padding: 2px; }
     .row-note { font-size: 10.5px; color: var(--amber-tx); margin-top: 4px; font-weight: 600; }
+    .row-ocr-note { font-size: 10.5px; color: #1E40AF; margin-top: 4px; font-weight: 600; }
 
     /* Footer Send & Trademark */
     .footer-bar { padding: 0 12px 6px; }
@@ -334,6 +363,35 @@
     .summary-divider { border-top: 1px dashed #CBD5E1; margin: 8px 0; }
     .guard-alert { background: var(--amber-bg); border: 1.5px solid var(--amber); color: var(--amber-tx); border-radius: 10px; padding: 9px 11px; font-size: 11.5px; font-weight: 700; margin-bottom: 10px; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; word-break: break-all; }
+
+    /* Error Log Modal */
+    .errlog-toolbar { display: grid; grid-template-columns: 1.25fr 1fr 0.85fr; gap: 6px; margin-bottom: 10px; }
+    .errlog-toolbar .btn { padding: 8px 8px; font-size: 11.5px; }
+    .errlog-item {
+      border: 1px solid #E2E8F0; border-radius: 10px; padding: 9px 11px;
+      margin-bottom: 8px; background: #FFF; font-size: 11.5px;
+    }
+    .errlog-item.lvl-error { border-color: var(--red-bd); background: #FFFBFB; }
+    .errlog-item.lvl-warn { border-color: var(--amber-bd); background: #FFFDF7; }
+    .errlog-item.lvl-info { border-color: var(--blue-bd); background: #F8FAFC; }
+    .errlog-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-bottom: 4px; font-size: 10px; color: #64748B; font-weight: 700; flex-wrap: wrap;
+    }
+    .errlog-tag {
+      display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px;
+      font-size: 9.5px; font-weight: 800; text-transform: uppercase;
+    }
+    .errlog-tag.error { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+    .errlog-tag.warn { background: var(--amber-bg); color: var(--amber-tx); border: 1px solid var(--amber-bd); }
+    .errlog-tag.info { background: var(--blue-bg); color: #1E40AF; border: 1px solid var(--blue-bd); }
+    .errlog-msg { font-weight: 700; color: #0F172A; line-height: 1.4; word-break: break-word; }
+    .errlog-detail {
+      margin-top: 5px; padding: 6px 8px; border-radius: 7px;
+      background: #0F172A; color: #E2E8F0; font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow-y: auto;
+    }
 
     /* Built-in Archive Browser */
     .arch-controls { display: flex; gap: 7px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
@@ -445,7 +503,7 @@
       </div>
     </div>
 
-    <!-- Sticky Two-Tier Topbar (GitHub Icon + Color-Coded LED + 4-Tab Bar) -->
+    <!-- Sticky Two-Tier Topbar (Brand + Color-Coded LED + Top-Right Error Log + 4-Tab Bar) -->
     <div class="topbar-wrap">
       <div class="topbar-main">
         <div class="brand">
@@ -464,6 +522,18 @@
             </div>
           </div>
         </div>
+
+        <!-- Error Log Button -->
+        <button type="button" id="errLogTopBtn" class="errlog-top-btn" onclick="openErrorLogModal()" aria-label="Error Log">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="12" y1="12" x2="12" y2="15"/>
+            <line x1="12" y1="18" x2="12.01" y2="18"/>
+          </svg>
+          <span id="errLogBtnTxt">Log</span>
+          <span id="errLogCountBadge" class="errlog-badge hidden">0</span>
+        </button>
       </div>
 
       <!-- Equal-Width 4-Column Utility Bar -->
@@ -550,7 +620,7 @@
           <div id="dummyNotice" class="dummy-slim-notice hidden"></div>
 
           <div class="grid2">
-            <!-- Clean dd/MM/yyyy Date Input (No format hint or placeholder text) -->
+            <!-- Clean dd/MM/yyyy Date Input -->
             <div class="field full-col">
               <label id="lblDate" for="inpDateDmy">DATE</label>
               <div class="date-display-wrap">
@@ -676,6 +746,25 @@
     </div>
   </div>
 
+  <!-- Error Log & Diagnostics Modal -->
+  <div id="errLogModal" class="modal-bg hidden" onclick="if(event.target.id==='errLogModal') closeModal('errLogModal')">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <h3 id="errLogModalTitle">📋 Error &amp; Diagnostic Log</h3>
+        <button type="button" id="errLogCloseBtn" class="modal-close-x" onclick="closeModal('errLogModal')" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="errlog-toolbar">
+        <button type="button" id="errLogDiagBtn" class="btn btn-primary" onclick="runDiagnosticsTest()">🩺 Test Connection</button>
+        <button type="button" id="errLogCopyBtn" class="btn btn-outline" style="width:100%;" onclick="copyErrorLog()">📋 Copy Log</button>
+        <button type="button" id="errLogClearBtn" class="btn btn-danger-outline" onclick="clearErrorLog()">🧹 Clear</button>
+      </div>
+      <div id="errLogDiagBox" class="summary-box hidden"></div>
+      <div id="errLogList"></div>
+    </div>
+  </div>
+
   <!-- TOP-LAYER DELETE CONFIRMATION DIALOG (Delete on LEFT, Cancel on RIGHT) -->
   <div id="deleteConfirmModal" class="modal-bg top-layer hidden">
     <div class="modal-card" style="border:2px solid var(--red-bd);">
@@ -773,7 +862,7 @@
     // =========================================================================
     // CONFIGURATION — DEPLOYED APPS SCRIPT /exec WEB APP URL(S)
     // (When hosted inside 2027 Sheet 2 Apps Script as LinenScannerUI.html,
-    //  google.script.run is used automatically and these URLs are not needed.)
+    //  google.script.run is used automatically for 2027 calls.)
     // =========================================================================
     const APPS_SCRIPT_URL_2027 = "https://script.google.com/macros/s/AKfycby9lH-JIYLHCd_mFZSZwKXDIE4dKr_TP8NcyUwRnhAYtaRjOX5alRvuOGd7YUpxC8TE/exec";
     const APPS_SCRIPT_URL_2026 = "https://script.google.com/macros/s/AKfycbz8u0aPXqnSOSbcoArWitAjanimhZFfo7bGgmx4C7QNW0OWiwT3vT_fLNhtRbvS0_DC/exec";
@@ -787,12 +876,14 @@
       "MAURICE","ROSLIE","RUHAIZAD","KENEDEY","JONATHAN","HAZMIL",
       "ALL PORTER","PPK DALAMAN"
     ];
-    const STORAGE_PIN_KEY  = "linen_hqe2_scanner_pin_v1";
-    const STORAGE_LANG_KEY = "linen_hqe2_scanner_lang_v1";
+    const STORAGE_PIN_KEY    = "linen_hqe2_scanner_pin_v1";
+    const STORAGE_LANG_KEY   = "linen_hqe2_scanner_lang_v1";
+    const STORAGE_ERRLOG_KEY = "linen_hqe2_error_log_v1";
+    const MAX_ERRLOG_ITEMS   = 60;
 
     const I18N = {
       en: {
-        archTab: "Archive", guideTab: "Guide", langTab: "BM", pinTab: "PIN",
+        archTab: "Archive", guideTab: "Guide", langTab: "BM", pinTab: "PIN", logTab: "Log",
         tmCaption: "Developed & Maintained by", close: "Close",
         ptrPull: "Pull to refresh", ptrRelease: "Release to refresh", ptrRefreshing: "Refreshing...",
         ptrDone: "Refreshed",
@@ -826,12 +917,13 @@
         s1Ok: (n, kg, tab, skip) => `✅ Sent Rows: ${n} unit${n === 1 ? "" : "s"} (${kg} kg) → ${tab}${skip > 0 ? ` (${skip} duplicate skipped)` : ""}`,
         s1AllDup: (skip, tab) => `ℹ️ Sent Rows: 0 new rows (${skip} already recorded in ${tab})`,
         s1DummySkip: "🧪 Sent Rows (Dummy): Skipped Sheet 2 — 0 rows written",
-        s2Uploading: (n, folder) => `Backing up ${n} photo(s) to ${folder}...`,
+        s2Uploading: (n, folder) => `Backing up photo ${n} to ${folder}...`,
         s2Ok: (n, first, extra) => `☁️ Backed Up: ${n} photo${n === 1 ? "" : "s"} → ${first}${extra > 0 ? ` (+${extra})` : ""}`,
         s2Skip2026: "ℹ️ Backed Up: Skipped (2026 log — 2027 only)",
         s2SkipDup: "☁️ Backed Up: Already archived in Drive — skipped duplicate",
         s2Fail: msg => `⚠️ Drive Backup Failed: ${msg}`,
         retryBackup: "🔄 Retry Backup",
+        viewLogBtn: "📋 View Log",
         archModalTitle: "📂 2027 Drive Archive", archSearchPh: "Search date, porter, DUMMY...",
         clearAllDummy: "🧹 Clear Dummy", loadRescan: "🔄 Load for Re-Scan", delBatch: "🗑️ Delete Day",
         archLoading: "Loading 2027 Drive Archive...",
@@ -844,6 +936,14 @@
         guideModalTitle: "📖 User Guide", pinModalTitle: "🔑 Scanner Access PIN",
         pinModalDesc: "Enter the Unit Porter Access PIN (saved automatically on this phone):",
         pinSaveBtn: "Save PIN", lbTitle: "📷 Form Photo View",
+        errLogModalTitle: "📋 Error & Diagnostic Log",
+        errLogDiagBtn: "🩺 Test Connection",
+        errLogTestingBtn: "Testing...",
+        errLogCopyBtn: "📋 Copy Log",
+        errLogClearBtn: "🧹 Clear",
+        errLogEmpty: "No errors recorded on this device.",
+        errLogCopied: "Error log copied to clipboard.",
+        errLogCleared: "Error log cleared.",
         scanToast: "Scan complete — review rows below.",
         archLoadedToast: n => `Loaded ${n} archived photo(s) for re-scan.`,
         lbSwipeHint: "Swipe/scroll or tap ◀ ▶ to switch • Pinch, double-tap, or +/− to zoom",
@@ -862,7 +962,7 @@
         errNoRows: "Please add at least 1 unit row before sending."
       },
       bm: {
-        archTab: "Arkib", guideTab: "Panduan", langTab: "EN", pinTab: "PIN",
+        archTab: "Arkib", guideTab: "Panduan", langTab: "EN", pinTab: "PIN", logTab: "Log",
         tmCaption: "Dibangunkan & Diselenggara oleh", close: "Tutup",
         ptrPull: "Tarik untuk segar semula", ptrRelease: "Lepaskan untuk segar semula", ptrRefreshing: "Menyegar semula...",
         ptrDone: "Disegarkan",
@@ -896,12 +996,13 @@
         s1Ok: (n, kg, tab, skip) => `✅ Baris Dihantar: ${n} unit (${kg} kg) → ${tab}${skip > 0 ? ` (${skip} pendua dilangkau)` : ""}`,
         s1AllDup: (skip, tab) => `ℹ️ Baris Dihantar: 0 baris baharu (${skip} sudah direkod di ${tab})`,
         s1DummySkip: "🧪 Baris Dihantar (Ujian): Sheet 2 dilangkau — 0 baris ditulis",
-        s2Uploading: (n, folder) => `Menyimpan ${n} gambar ke ${folder}...`,
+        s2Uploading: (n, folder) => `Menyimpan gambar ${n} ke ${folder}...`,
         s2Ok: (n, first, extra) => `☁️ Disandarkan: ${n} gambar → ${first}${extra > 0 ? ` (+${extra})` : ""}`,
         s2Skip2026: "ℹ️ Disandarkan: Dilangkau (Log 2026 — 2027 sahaja)",
         s2SkipDup: "☁️ Disandarkan: Sudah diarkib — dilangkau",
         s2Fail: msg => `⚠️ Sandaran Drive Gagal: ${msg}`,
         retryBackup: "🔄 Cuba Semula Sandaran",
+        viewLogBtn: "📋 Lihat Log",
         archModalTitle: "📂 Arkib Drive 2027", archSearchPh: "Cari tarikh, porter, DUMMY...",
         clearAllDummy: "🧹 Padam Ujian", loadRescan: "🔄 Muat Imbas Semula", delBatch: "🗑️ Padam Hari",
         archLoading: "Memuatkan Arkib Drive 2027...",
@@ -914,6 +1015,14 @@
         guideModalTitle: "📖 Panduan Pengguna", pinModalTitle: "🔑 PIN Akses Pengimbas",
         pinModalDesc: "Masukkan PIN Akses Unit Porter (disimpan automatik pada telefon ini):",
         pinSaveBtn: "Simpan PIN", lbTitle: "📷 Paparan Gambar Borang",
+        errLogModalTitle: "📋 Log Ralat & Diagnostik",
+        errLogDiagBtn: "🩺 Uji Sambungan",
+        errLogTestingBtn: "Menguji...",
+        errLogCopyBtn: "📋 Salin Log",
+        errLogClearBtn: "🧹 Padam",
+        errLogEmpty: "Tiada ralat direkodkan pada peranti ini.",
+        errLogCopied: "Log ralat disalin ke papan keratan.",
+        errLogCleared: "Log ralat dipadamkan.",
         scanToast: "Imbasan selesai — semak baris di bawah.",
         archLoadedToast: n => `${n} gambar arkib dimuat untuk imbas semula.`,
         lbSwipeHint: "Leret/tatal atau tekan ◀ ▶ tukar foto • Cubit, dwi-tekan, atau +/− untuk zum",
@@ -935,21 +1044,21 @@
 
     const GUIDE_SECTIONS = {
       en: [
-        { title: "1. Quick Start", html: "<ol><li>Capture or select Linen Weighting Form photo(s) in page order.</li><li>Tap <b>Scan</b>, review <b>Session Details</b> and extracted rows, then tap <b>Send</b>.</li><li>For 2027 dates, photos are backed up to Google Drive automatically right after rows are saved.</li></ol>" },
-        { title: "2. Status Light & Pull-to-Refresh", html: "<ul><li>🟢 <b>Green:</b> Ready.</li><li>🟠 <b>Orange:</b> Scanning, refreshing, or sending.</li><li>🔴 <b>Red:</b> Offline or Access PIN required.</li><li>Pull down from the top to refresh connection &amp; archive count — top notifications clear automatically 1 second later.</li></ul>" },
+        { title: "1. Quick Start (Handwritten & Computerized Forms)", html: "<ol><li>Capture or select Linen Weighting Form photo(s) in page order — supports handwritten, typed/printed, and creased or curved sheets.</li><li>Tap <b>Scan</b>, review <b>Session Details</b> and extracted rows, then tap <b>Send</b>.</li><li>For 2027 dates, photos are backed up to Google Drive 1 page at a time right after rows are saved.</li></ol>" },
+        { title: "2. Status Light, Pull-to-Refresh & Error Log", html: "<ul><li>🟢 <b>Green:</b> Ready.</li><li>🟠 <b>Orange:</b> Scanning, refreshing, or sending.</li><li>🔴 <b>Red:</b> Offline, Access PIN required, or check <b>Log</b> at the top right.</li><li>Tap <b>Log</b> anytime to inspect errors, copy diagnostic reports, or run <b>🩺 Test Connection</b>.</li></ul>" },
         { title: "3. Bidirectional AM/PM & Time Sync", html: "<ul><li>Tapping the <b>☀️ AM / 🌤️ PM</b> pill automatically shifts the row's time by ±12 hours.</li><li>Changing the time input automatically flips the <b>AM / PM</b> session pill.</li></ul>" },
         { title: "4. PM Continuation & Same-Unit Guard", html: "<ul><li>If a PM porter continues empty rows on the same AM page, already-recorded AM rows are skipped automatically with zero Sheet 2 duplication.</li><li>If the same unit is requested again or marked as a shortfall, backup photo archiving is enforced and asks for confirmation before sending.</li></ul>" },
         { title: "5. Dummy / Test Mode", html: "<ul><li>Turn on <b>🧪 Dummy</b> in Session Details to test without touching Sheet 2.</li><li>Dummy photos are saved with <code>_DUMMY_</code> and can be removed in 1 tap via <b>Archive → Clear Dummy</b>.</li></ul>" },
-        { title: "6. Photo Zoom, Silent 3s Auto-Reset & Undo", html: "<ul><li>In <b>Form Photo View</b>, pinch with 2 fingers, double-tap, or use <b>− / slider / + / 100% / 2×</b> to zoom up to 400%, then drag to inspect handwriting &amp; stamps.</li><li>3 seconds after <b>Sent Rows</b> &amp; <b>Backed Up</b> appear, the app silently refreshes &amp; resets for the next scan (with no countdown timer) — tap <b>↩️ Undo</b> anytime to restore the cleared session.</li></ul>" },
-        { title: "7. Recovery & Archive Browser", html: "<ul><li>Same-day photos are grouped in one day folder with up to 2 combined porter names (e.g. <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tap <b>Archive</b> to swipe/scroll through same-day photos, tap <b>Load for Re-Scan</b> to recover a messed-up day, or delete photos safely to Google Drive Trash (30-day recovery).</li></ul>" }
+        { title: "6. Photo Zoom, Silent 3s Auto-Reset & Undo", html: "<ul><li>In <b>Form Photo View</b>, pinch with 2 fingers, double-tap, or use <b>− / slider / + / 100% / 2×</b> to zoom up to 400%, then drag to inspect handwriting &amp; stamps.</li><li>3 seconds after <b>Sent Rows</b> &amp; <b>Backed Up</b> appear, the app silently refreshes &amp; resets for the next scan — tap <b>↩️ Undo</b> anytime to restore the cleared session.</li></ul>" },
+        { title: "7. Recovery & Archive Browser", html: "<ul><li>Same-day photos are grouped in one day folder with up to 2 combined porter names (e.g. <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tap <b>Archive</b> to swipe/scroll through same-day photos, tap <b>Load for Re-Scan</b> to recover a day, or delete photos safely to Google Drive Trash (30-day recovery).</li></ul>" }
       ],
       bm: [
-        { title: "1. Mula Pantas", html: "<ol><li>Ambil atau pilih gambar Borang Timbangan Linen mengikut urutan muka surat.</li><li>Tekan <b>Imbas</b>, semak <b>Butiran Sesi</b> serta baris diekstrak, kemudian tekan <b>Hantar</b>.</li><li>Untuk tarikh 2027, gambar disandarkan ke Google Drive secara automatik selepas baris disimpan.</li></ol>" },
-        { title: "2. Lampu Status & Tarik Segar Semula", html: "<ul><li>🟢 <b>Hijau:</b> Sedia digunakan.</li><li>🟠 <b>Jingga:</b> Sedang mengimbas, menyegar atau menghantar.</li><li>🔴 <b>Merah:</b> Luar talian atau PIN Akses diperlukan.</li><li>Tarik ke bawah dari atas untuk menyegar — notifikasi atas akan hilang secara automatik selepas 1 saat.</li></ul>" },
+        { title: "1. Mula Pantas (Borang Bertulis & Berkomputer)", html: "<ol><li>Ambil atau pilih gambar Borang Timbangan Linen mengikut urutan muka surat — menyokong tulisan tangan, cetakan komputer, serta kertas berkedut/melengkung.</li><li>Tekan <b>Imbas</b>, semak <b>Butiran Sesi</b> serta baris diekstrak, kemudian tekan <b>Hantar</b>.</li><li>Untuk tarikh 2027, gambar disandarkan ke Google Drive satu demi satu selepas baris disimpan.</li></ol>" },
+        { title: "2. Lampu Status, Tarik Segar Semula & Log Ralat", html: "<ul><li>🟢 <b>Hijau:</b> Sedia digunakan.</li><li>🟠 <b>Jingga:</b> Sedang mengimbas, menyegar atau menghantar.</li><li>🔴 <b>Merah:</b> Luar talian, PIN Akses diperlukan, atau semak butang <b>Log</b> di penjuru kanan atas.</li><li>Tekan <b>Log</b> untuk menyemak butiran ralat, salin laporan, atau jalankan <b>🩺 Uji Sambungan</b>.</li></ul>" },
         { title: "3. Selari Dua Arah AM/PM & Masa", html: "<ul><li>Menekan pil <b>☀️ AM / 🌤️ PM</b> melaraskan masa ±12 jam secara automatik.</li><li>Mengubah masa juga akan menukar pil sesi <b>AM / PM</b> secara automatik.</li></ul>" },
         { title: "4. Sambungan PM & Guard Unit Sama", html: "<ul><li>Jika porter PM menyambung baris kosong pada muka surat AM yang sama, baris AM sedia ada dilangkau secara automatik tanpa pendua di Sheet 2.</li><li>Jika unit sama diminta semula atau terdapat kekurangan (shortfall), sandaran foto diwajibkan dan meminta pengesahan sebelum dihantar.</li></ul>" },
         { title: "5. Mod Ujian (Dummy)", html: "<ul><li>Aktifkan <b>🧪 Ujian</b> dalam Butiran Sesi untuk membuat ujian tanpa menulis ke Sheet 2.</li><li>Gambar ujian ditandakan <code>_DUMMY_</code> dan boleh dipadam melalui <b>Arkib → Padam Ujian</b>.</li></ul>" },
-        { title: "6. Zum Foto, Auto-Reset 3s & Undo", html: "<ul><li>Dalam <b>Paparan Gambar Borang</b>, cubit 2 jari, dwi-tekan, atau guna <b>− / pelaras / + / 100% / 2×</b> untuk zum sehingga 400%, dan seret untuk menyemak tulisan tangan &amp; cop.</li><li>3 saat selepas notifikasi <b>Baris Dihantar</b> &amp; <b>Disandarkan</b>, aplikasi akan segar semula &amp; set semula secara automatik tanpa pemasa — tekan <b>↩️ Undo</b> untuk memulihkan semula sesi tersebut.</li></ul>" },
+        { title: "6. Zum Foto, Auto-Reset 3s & Undo", html: "<ul><li>Dalam <b>Paparan Gambar Borang</b>, cubit 2 jari, dwi-tekan, atau guna <b>− / pelaras / + / 100% / 2×</b> untuk zum sehingga 400%, dan seret untuk menyemak tulisan tangan &amp; cop.</li><li>3 saat selepas notifikasi <b>Baris Dihantar</b> &amp; <b>Disandarkan</b>, aplikasi akan segar semula &amp; set semula secara automatik — tekan <b>↩️ Undo</b> untuk memulihkan semula sesi tersebut.</li></ul>" },
         { title: "7. Pemulihan & Pelayar Arkib", html: "<ul><li>Foto pada hari sama dikumpul dalam satu folder hari dengan gabungan 2 nama porter (cth: <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tekan <b>Arkib</b> untuk leret/tatal gambar hari sama, tekan <b>Muat Imbas Semula</b> untuk memulihkan data, atau padam gambar ke Sampah Google Drive (boleh dipulihkan dalam 30 hari).</li></ul>" }
       ]
     };
@@ -966,6 +1075,16 @@
     let accessPin = "";
     try { accessPin = localStorage.getItem(STORAGE_PIN_KEY) || ""; } catch (e) {}
 
+    let errorLogs = [];
+    let unreadErrorCount = 0;
+    try {
+      const rawLogs = localStorage.getItem(STORAGE_ERRLOG_KEY);
+      if (rawLogs) {
+        const parsedLogs = JSON.parse(rawLogs);
+        if (Array.isArray(parsedLogs)) errorLogs = parsedLogs.slice(0, MAX_ERRLOG_ITEMS);
+      }
+    } catch (e) {}
+
     let portersList = DEFAULT_PORTERS.slice();
     let statusLedState = "orange";
     let dummyMode = false;
@@ -978,7 +1097,7 @@
     let openGuideIdx = 0;
 
     let photoQueue = [];          // [{ id, sizeKb, dataUrl }]
-    let currentRows = [];         // [{ page, session, unit, weightKg, time, syncedFlag }]
+    let currentRows = [];         // [{ page, session, unit, weightKg, time, note, syncedFlag }]
     let existingDayUnits = [];    // Units already recorded on Sheet 2 for selected date
     let archiveFoldersCache = []; // Loaded from 2027 Drive Archive
     const archiveImageCache = {}; // { fileId: dataUrl }
@@ -995,6 +1114,187 @@
     let lbZoom = 1, lbPanX = 0, lbPanY = 0;
     let lbBackdropDown = false;
     const LB_MIN_ZOOM = 1, LB_MAX_ZOOM = 4;
+
+    // =========================================================================
+    // ERROR LOG & DIAGNOSTICS ENGINE
+    // =========================================================================
+    function formatNowStamp() {
+      const d = new Date();
+      return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    }
+
+    function recordErrorLog(level, action, message, detail) {
+      const entry = {
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        ts: formatNowStamp(),
+        level: level || "error",
+        action: String(action || "app"),
+        year: getSelectedYear(),
+        online: (typeof navigator !== "undefined" && typeof navigator.onLine === "boolean") ? navigator.onLine : true,
+        message: String(message || "Unknown error"),
+        detail: detail ? String(detail).slice(0, 1200) : ""
+      };
+      errorLogs.unshift(entry);
+      if (errorLogs.length > MAX_ERRLOG_ITEMS) errorLogs.length = MAX_ERRLOG_ITEMS;
+      if (entry.level === "error" || entry.level === "warn") {
+        const modalOpen = !document.getElementById("errLogModal").classList.contains("hidden");
+        if (!modalOpen) unreadErrorCount++;
+      }
+      try { localStorage.setItem(STORAGE_ERRLOG_KEY, JSON.stringify(errorLogs)); } catch (e) {}
+      updateErrorLogBadge();
+      if (!document.getElementById("errLogModal").classList.contains("hidden")) {
+        renderErrorLogList();
+      }
+    }
+
+    function updateErrorLogBadge() {
+      const btn = document.getElementById("errLogTopBtn");
+      const badge = document.getElementById("errLogCountBadge");
+      if (!btn || !badge) return;
+
+      const totalCount = errorLogs.length;
+      if (unreadErrorCount > 0) {
+        btn.classList.add("has-errors");
+        badge.textContent = unreadErrorCount > 99 ? "99+" : String(unreadErrorCount);
+        badge.style.background = "var(--red-led)";
+        badge.classList.remove("hidden");
+      } else if (totalCount > 0) {
+        btn.classList.remove("has-errors");
+        badge.textContent = totalCount > 99 ? "99+" : String(totalCount);
+        badge.style.background = "#64748B";
+        badge.classList.remove("hidden");
+      } else {
+        btn.classList.remove("has-errors");
+        badge.classList.add("hidden");
+      }
+    }
+
+    function openErrorLogModal() {
+      unreadErrorCount = 0;
+      updateErrorLogBadge();
+      renderErrorLogList();
+      document.getElementById("errLogModal").classList.remove("hidden");
+    }
+
+    function renderErrorLogList() {
+      const listEl = document.getElementById("errLogList");
+      if (!listEl) return;
+      if (!errorLogs.length) {
+        listEl.innerHTML = `<div style="text-align:center;padding:22px 10px;color:#64748B;font-size:12.5px;">✅ ${esc(t("errLogEmpty"))}</div>`;
+        return;
+      }
+      listEl.innerHTML = errorLogs.map(item => {
+        const lvl = item.level === "warn" ? "warn" : (item.level === "info" ? "info" : "error");
+        const netLbl = item.online ? "Online" : "Offline";
+        return `
+          <div class="errlog-item lvl-${lvl}">
+            <div class="errlog-meta">
+              <span>
+                <span class="errlog-tag ${lvl}">${esc(lvl.toUpperCase())}</span>
+                <span class="mono" style="margin-left:5px;">[${esc(item.action)}]</span>
+              </span>
+              <span>${esc(item.ts)} • ${netLbl}</span>
+            </div>
+            <div class="errlog-msg">${esc(item.message)}</div>
+            ${item.detail ? `<div class="errlog-detail">${esc(item.detail)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function runDiagnosticsTest() {
+      const btn = document.getElementById("errLogDiagBtn");
+      const box = document.getElementById("errLogDiagBox");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner spinner-white"></span> ${esc(t("errLogTestingBtn"))}`;
+      box.classList.remove("hidden");
+      box.innerHTML = `<span class="spinner"></span> ${esc(t("errLogTestingBtn"))}`;
+
+      const t0 = Date.now();
+      try {
+        const res = await callBackend("diagnose", {}, "2027");
+        const ms = Date.now() - t0;
+        if (!res || !res.ok) {
+          const errMsg = (res && res.error) ? res.error : "Diagnostics failed";
+          box.innerHTML = `<div style="color:var(--red);font-weight:700;">⚠️ ${esc(errMsg)} (${ms} ms)</div>`;
+          return;
+        }
+        const skippedStr = (Array.isArray(res.skipped404Models) && res.skipped404Models.length)
+          ? ` (404-cached: ${res.skipped404Models.join(", ")})`
+          : "";
+        box.innerHTML = `
+          <div><b>Latency:</b> ${ms} ms (${isAppsScriptHost() ? "Apps Script Host" : "GitHub PWA Fetch"})</div>
+          <div><b>Sheet 2:</b> ${res.spreadsheetOk ? "✅" : "❌"} ${esc(res.spreadsheetName || "-")}</div>
+          <div><b>Today Tab:</b> ${esc(res.todayTabName || "-")}</div>
+          <div><b>Gemini API Key:</b> ${res.geminiKeySet ? "✅ Set" : "❌ Missing"} • <b>Cloud Vision Key:</b> ${res.visionKeySet ? "✅ Set (Hybrid)" : "Optional (Not set)"}</div>
+          <div><b>OCR Priority:</b> <span class="mono">${esc((res.primaryModels || []).join(" → ") + skippedStr)}</span></div>
+          <div><b>Drive Archive:</b> ${res.driveOk ? "✅ " + esc(res.archiveFolderPath) + ` (${res.archiveFileCount} files)` : "❌ " + esc(res.driveError || "Error")}</div>
+        `;
+        recordErrorLog(
+          res.driveOk && res.spreadsheetOk && res.geminiKeySet ? "info" : "warn",
+          "diagnose",
+          `Diagnostics ${res.driveOk && res.spreadsheetOk ? "OK" : "Warning"} (${ms} ms)`,
+          `Sheet: ${res.spreadsheetOk ? "OK" : "FAIL"} | Tab: ${res.todayTabName} | Drive: ${res.driveOk ? res.archiveFolderPath + " (" + res.archiveFileCount + " files)" : res.driveError}`
+        );
+      } catch (err) {
+        box.innerHTML = `<div style="color:var(--red);font-weight:700;">❌ ${esc(err.message || String(err))}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t("errLogDiagBtn");
+      }
+    }
+
+    async function copyErrorLog() {
+      const header = [
+        "=== LINEN HQE II SCANNER — DIAGNOSTIC & ERROR LOG ===",
+        "Exported: " + formatNowStamp(),
+        "Host Mode: " + (isAppsScriptHost() ? "Apps Script HtmlService" : "PWA / Fetch"),
+        "Selected Date: " + getSelectedIso() + " (" + getActiveWorkbook() + ")",
+        "Online: " + (typeof navigator !== "undefined" ? navigator.onLine : "unknown"),
+        "User-Agent: " + (typeof navigator !== "undefined" ? navigator.userAgent : "unknown"),
+        "Entries: " + errorLogs.length,
+        "====================================================="
+      ].join("\n");
+
+      const body = errorLogs.map((e, idx) => (
+        `#${idx + 1} [${e.ts}] [${String(e.level).toUpperCase()}] [${e.action}] (Year ${e.year}, ${e.online ? "Online" : "Offline"})\n` +
+        `Message: ${e.message}` +
+        (e.detail ? `\nDetail: ${e.detail}` : "")
+      )).join("\n-----------------------------------------------------\n");
+
+      const fullText = header + "\n\n" + (body || "(No errors logged)");
+      try {
+        await navigator.clipboard.writeText(fullText);
+        showToast(t("errLogCopied"));
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = fullText;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast(t("errLogCopied")); } catch (e2) {}
+        document.body.removeChild(ta);
+      }
+    }
+
+    function clearErrorLog() {
+      errorLogs = [];
+      unreadErrorCount = 0;
+      try { localStorage.removeItem(STORAGE_ERRLOG_KEY); } catch (e) {}
+      document.getElementById("errLogDiagBox").classList.add("hidden");
+      updateErrorLogBadge();
+      renderErrorLogList();
+      showToast(t("errLogCleared"));
+    }
+
+    window.addEventListener("error", ev => {
+      if (!ev || !ev.message) return;
+      recordErrorLog("error", "runtime", ev.message, `${ev.filename || ""}:${ev.lineno || 0}:${ev.colno || 0}`);
+    });
+    window.addEventListener("unhandledrejection", ev => {
+      const reason = ev && ev.reason;
+      const msg = (reason && reason.message) ? reason.message : String(reason || "Unhandled promise rejection");
+      recordErrorLog("error", "promise", msg, (reason && reason.stack) ? reason.stack : "");
+    });
 
     // =========================================================================
     // HELPERS & DUAL-MODE API TRANSPORT (Apps Script + GitHub PWA)
@@ -1026,6 +1326,8 @@
       if (!m) return null;
       const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
       if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      const check = new Date(y, mo - 1, d, 12, 0, 0, 0);
+      if (check.getFullYear() !== y || (check.getMonth() + 1) !== mo || check.getDate() !== d) return null;
       return `${y}-${pad2(mo)}-${pad2(d)}`;
     }
     function hhmmToMin(v) { if (!v || !v.includes(":")) return null; const [h, m] = v.split(":").map(Number); return (isNaN(h) || isNaN(m)) ? null : h * 60 + m; }
@@ -1042,28 +1344,117 @@
     }
 
     async function callBackend(action, payloadObj, forceYear) {
+      const targetYear = forceYear || getSelectedYear();
       const body = Object.assign({ action, pin: accessPin }, payloadObj || {});
-      if (isAppsScriptHost()) {
+      const tStart = Date.now();
+
+      // Use google.script.run when inside 2027 Apps Script host (unless routing explicitly to 2026 Web App)
+      if (isAppsScriptHost() && (targetYear !== "2026" || !getEndpointForYear("2026"))) {
         return new Promise((resolve, reject) => {
           google.script.run
-            .withSuccessHandler(res => resolve(res || { ok: false, error: "Empty response" }))
-            .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))
+            .withSuccessHandler(res => {
+              const out = res || { ok: false, error: "Empty response from Apps Script" };
+              if (!out.ok) {
+                recordErrorLog(out.authError ? "warn" : "error", action, out.error || "Apps Script returned ok:false", out.errorStack || `Elapsed: ${Date.now() - tStart}ms`);
+              } else if (out.archiveWarning) {
+                recordErrorLog("warn", action, "Drive Archive Warning: " + out.archiveWarning, `Elapsed: ${Date.now() - tStart}ms`);
+              }
+              resolve(out);
+            })
+            .withFailureHandler(err => {
+              const msg = (err && err.message) ? err.message : String(err);
+              recordErrorLog("error", action, msg, `google.script.run failure after ${Date.now() - tStart}ms`);
+              reject(new Error(msg));
+            })
             .linenScannerApi(body);
         });
       }
 
-      const targetYear = forceYear || getSelectedYear();
       const endpoint = getEndpointForYear(targetYear) || getEndpointForYear("2027");
       if (!endpoint) {
-        throw new Error(t("errNeedUrl"));
+        const cfgErr = t("errNeedUrl");
+        recordErrorLog("error", action, cfgErr, `Target year: ${targetYear}`);
+        throw new Error(cfgErr);
       }
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(body)
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return await res.json();
+
+      const bodyStr = JSON.stringify(body);
+      const payloadKb = Math.round(bodyStr.length / 1024);
+      const maxAttempts = (action === "pushRows") ? 1 : 2;
+      const timeoutMs = (action === "scan" || action === "archivePhotos") ? 90000 : 45000;
+      let lastErr = null;
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            mode: "cors",
+            credentials: "omit",
+            redirect: "follow",
+            cache: "no-store",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: bodyStr,
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (timer) clearTimeout(timer);
+
+          const rawText = await res.text();
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status} on "${action}" (${rawText.slice(0, 140)})`);
+          }
+
+          let parsed;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch (eJson) {
+            throw new Error(`Non-JSON response on "${action}" — run authorizeLinenScanner() & deploy New Version in Apps Script. Snippet: ${rawText.slice(0, 140)}`);
+          }
+
+          if (parsed && !parsed.ok) {
+            recordErrorLog(
+              parsed.authError ? "warn" : "error",
+              action,
+              parsed.error || `Backend error on "${action}"`,
+              (parsed.errorStack ? parsed.errorStack + "\n" : "") + `Payload: ~${payloadKb} KB • Elapsed: ${Date.now() - tStart}ms`
+            );
+          } else if (parsed && parsed.archiveWarning) {
+            recordErrorLog("warn", action, "Drive Archive Warning: " + parsed.archiveWarning, `Elapsed: ${Date.now() - tStart}ms`);
+          }
+          return parsed;
+        } catch (err) {
+          if (timer) clearTimeout(timer);
+          lastErr = err;
+          const rawMsg = String((err && err.message) || err);
+          const isAbort = Boolean(err && err.name === "AbortError");
+          const isNetFetch = /failed to fetch|networkerror|load failed/i.test(rawMsg);
+
+          if (attempt < maxAttempts && (isNetFetch || isAbort)) {
+            recordErrorLog("warn", action, `Transient network drop on "${action}" (retrying ${attempt + 1}/${maxAttempts})`, `${rawMsg} • Payload: ~${payloadKb} KB`);
+            await new Promise(r => setTimeout(r, 900 * attempt));
+            continue;
+          }
+
+          let friendlyMsg = rawMsg;
+          if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            friendlyMsg = `Offline — check phone internet connection (${action}).`;
+          } else if (isAbort) {
+            friendlyMsg = `Timed out after ${Math.round(timeoutMs / 1000)}s (${action}).`;
+          } else if (isNetFetch) {
+            friendlyMsg = `Failed to fetch (${action}) — check internet signal, or open Apps Script -> run authorizeLinenScanner() -> Deploy New Version.`;
+          }
+
+          recordErrorLog(
+            "error",
+            action,
+            friendlyMsg,
+            `Raw: ${rawMsg}\nTarget Year: ${targetYear} • Payload: ~${payloadKb} KB • Attempt: ${attempt}/${maxAttempts} • Elapsed: ${Date.now() - tStart}ms`
+          );
+          throw new Error(friendlyMsg);
+        }
+      }
+      throw lastErr || new Error("Network request failed");
     }
 
     function getCombinedTwoPorters() {
@@ -1112,6 +1503,7 @@
     }
 
     function applyLanguage() {
+      document.getElementById("errLogBtnTxt").textContent = t("logTab");
       document.getElementById("archBtnTxt").textContent = t("archTab");
       document.getElementById("guideBtnTxt").textContent = t("guideTab");
       document.getElementById("langBtnTxt").textContent = t("langTab");
@@ -1153,6 +1545,11 @@
       document.getElementById("archCloseBtn").setAttribute("aria-label", t("close"));
       document.getElementById("archSearch").placeholder = t("archSearchPh");
       document.getElementById("clearAllDummyBtn").textContent = t("clearAllDummy");
+      document.getElementById("errLogModalTitle").textContent = t("errLogModalTitle");
+      document.getElementById("errLogCloseBtn").setAttribute("aria-label", t("close"));
+      document.getElementById("errLogDiagBtn").textContent = t("errLogDiagBtn");
+      document.getElementById("errLogCopyBtn").textContent = t("errLogCopyBtn");
+      document.getElementById("errLogClearBtn").textContent = t("errLogClearBtn");
       document.getElementById("guideModalTitle").textContent = t("guideModalTitle");
       document.getElementById("guideLangBtn").textContent = "🌐 " + t("langTab");
       document.getElementById("guideCloseBtn").setAttribute("aria-label", t("close"));
@@ -1165,6 +1562,7 @@
       document.getElementById("lbCloseBtn").setAttribute("aria-label", t("close"));
 
       setStatusLight(statusLedState);
+      updateErrorLogBadge();
       updateTargetHint();
       updateCallerHint();
       updateDummyUI();
@@ -1173,6 +1571,7 @@
       renderUndoBanner();
       if (!document.getElementById("lightboxModal").classList.contains("hidden")) updateLightboxHud();
       if (!document.getElementById("archiveModal").classList.contains("hidden")) renderArchiveModal();
+      if (!document.getElementById("errLogModal").classList.contains("hidden")) renderErrorLogList();
       if (!document.getElementById("guideModal").classList.contains("hidden")) renderGuideAccordion();
     }
 
@@ -1379,8 +1778,6 @@
       clearTimeout(autoResetFadeTimer);
     }
 
-    // Silently waits 3.0 seconds after Sent Rows & Backed Up notifications (no countdown timer),
-    // then refreshes connection/archive count, resets the scanner, and displays the Undo bar.
     function schedulePostSendAutoRefreshAndReset() {
       cancelAutoResetTimer();
       cancelPendingBannerClear();
@@ -1417,7 +1814,6 @@
           renderUndoBanner();
           window.scrollTo({ top: 0, behavior: "smooth" });
 
-          // Silent background refresh of connection LED, archive count & day units
           checkConnectionAndConfig(true);
         }, 260);
       }, 3000);
@@ -1466,6 +1862,7 @@
           const compressed = await compressImageFile(f);
           photoQueue.push(compressed);
         } catch (err) {
+          recordErrorLog("error", "imageLoad", err.message || "Image compression failed", f && f.name ? `File: ${f.name}` : "");
           showToast(err.message);
         }
       }
@@ -1586,6 +1983,7 @@
           unit: String(r.unit || "").toUpperCase(),
           weightKg: String(r.weightKg || ""),
           time: String(r.time || ""),
+          note: String(r.note || ""),
           syncedFlag: false
         }));
 
@@ -1610,7 +2008,12 @@
     function showStatusError(msg) {
       const sBox = document.getElementById("statusBox");
       sBox.className = "status-box status-err";
-      sBox.textContent = "⚠️ " + msg;
+      sBox.innerHTML = `
+        <div>⚠️ ${esc(msg)}</div>
+        <div class="status-actions">
+          <button type="button" class="view-log-inline-btn" onclick="openErrorLogModal()">${esc(t("viewLogBtn"))}</button>
+        </div>
+      `;
       sBox.classList.remove("hidden");
     }
 
@@ -1639,6 +2042,7 @@
             <div class="dur-box" id="dur_${i}">-</div>
             <button type="button" class="icon-btn" onclick="cancelAutoResetTimer(); currentRows.splice(${i},1); renderRows();">✕</button>
           </div>
+          ${r.note ? `<div class="row-ocr-note">ℹ️ ${esc(r.note)}</div>` : ""}
           <div class="row-note ${r.time ? "hidden" : ""}">${esc(t("blankTimeNote"))}</div>
         </div>
       `).join("");
@@ -1647,8 +2051,15 @@
 
     function onUnitInput(idx, el) {
       cancelAutoResetTimer();
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
       const upper = String(el.value || "").toUpperCase();
-      el.value = upper;
+      if (el.value !== upper) {
+        el.value = upper;
+        if (typeof start === "number" && typeof end === "number") {
+          try { el.setSelectionRange(start, end); } catch (e) {}
+        }
+      }
       currentRows[idx].unit = upper;
       recalcDurations();
     }
@@ -1692,7 +2103,7 @@
     function addBlankRow() {
       cancelAutoResetTimer();
       const lastSess = currentRows.length ? currentRows[currentRows.length - 1].session : "AM";
-      currentRows.push({ page: Math.max(1, photoQueue.length), session: lastSess, unit: "", weightKg: "", time: "", syncedFlag: false });
+      currentRows.push({ page: Math.max(1, photoQueue.length), session: lastSess, unit: "", weightKg: "", time: "", note: "", syncedFlag: false });
       renderRows();
     }
 
@@ -1724,7 +2135,7 @@
     }
 
     // =========================================================================
-    // SEND FLOW + SAME UNIT / SHORTFALL GUARD + 2027 ARCHIVE + 3s AUTO-RESET
+    // SEND FLOW + SAME UNIT / SHORTFALL GUARD + CHUNKED 2027 ARCHIVE + AUTO-RESET
     // =========================================================================
     function detectDuplicateOrShortfallUnits() {
       const counts = {};
@@ -1875,7 +2286,7 @@
       btn.disabled = false;
       updateDummyUI();
 
-      // Stage 2: Compulsory 2027 Google Drive Backup (decoupled from Sheet 2 write)
+      // Stage 2: Compulsory 2027 Google Drive Backup (chunked 1-photo-at-a-time)
       if (!is2027) {
         setStatusLight("green");
         aBox.className = "status-box status-info";
@@ -1900,7 +2311,12 @@
         portersPair: pair,
         sessionLabel: sessionLabel,
         isDummy: dummyMode,
-        photos: photoQueue.map(p => ({ mimeType: "image/jpeg", base64: p.dataUrl }))
+        photos: photoQueue.map(p => ({ mimeType: "image/jpeg", base64: p.dataUrl })),
+        nextIndex: 0,
+        uploadedFiles: [],
+        batchHHmm: "",
+        dayFolderId: "",
+        folderName: ""
       };
       await runDriveArchiveUpload(driveReq);
     }
@@ -1908,42 +2324,69 @@
     async function runDriveArchiveUpload(driveReq) {
       const aBox = document.getElementById("archiveStatusBox");
       const [yr, mo] = driveReq.dateIso.split("-");
-      const folderPreview = `Linen Form Archive / ${yr} / ${yr}-${mo} / ${driveReq.dateIso}_${driveReq.isDummy ? "DUMMY_" : ""}${driveReq.portersPair}/`;
+      const total = (driveReq.photos || []).length;
+      if (!Array.isArray(driveReq.uploadedFiles)) driveReq.uploadedFiles = [];
+      if (typeof driveReq.nextIndex !== "number") driveReq.nextIndex = 0;
 
       setStatusLight("orange");
-      aBox.className = "status-box status-uploading";
-      aBox.innerHTML = `<span class="spinner"></span><span>${esc(t("s2Uploading", driveReq.photos.length, folderPreview))}</span>`;
       aBox.classList.remove("hidden");
 
       try {
-        const res = await callBackend("archivePhotos", driveReq, "2027");
-        if (!res || !res.ok) throw new Error(res && res.error ? res.error : "Drive upload error");
+        for (let i = driveReq.nextIndex; i < total; i++) {
+          const folderSlug = driveReq.folderName || `${driveReq.dateIso}_${driveReq.isDummy ? "DUMMY_" : ""}${driveReq.portersPair}`;
+          const folderPreview = `Linen Form Archive / ${yr} / ${yr}-${mo} / ${folderSlug}/`;
+          const stepLabel = total > 1 ? `${i + 1}/${total}` : "1/1";
+
+          aBox.className = "status-box status-uploading";
+          aBox.innerHTML = `<span class="spinner"></span><span>${esc(t("s2Uploading", stepLabel, folderPreview))}</span>`;
+
+          const res = await callBackend("archivePhotos", {
+            dateIso: driveReq.dateIso,
+            portersPair: driveReq.portersPair,
+            sessionLabel: driveReq.sessionLabel,
+            isDummy: driveReq.isDummy,
+            pageOffset: i,
+            batchHHmm: driveReq.batchHHmm || "",
+            dayFolderId: driveReq.dayFolderId || "",
+            photos: [driveReq.photos[i]]
+          }, "2027");
+
+          if (!res || !res.ok) throw new Error(res && res.error ? res.error : "Drive upload error");
+
+          driveReq.batchHHmm = res.batchHHmm || driveReq.batchHHmm || "";
+          driveReq.dayFolderId = res.folderId || driveReq.dayFolderId || "";
+          driveReq.folderName = res.folderName || driveReq.folderName || "";
+          if (Array.isArray(res.files)) driveReq.uploadedFiles.push(...res.files);
+          driveReq.nextIndex = i + 1;
+
+          if (typeof res.archiveFileCount === "number") {
+            document.getElementById("archCountBadge").textContent = res.archiveFileCount;
+          }
+        }
 
         lastFailedDriveReq = null;
         currentBatchArchived = true;
-        if (typeof res.archiveFileCount === "number") {
-          document.getElementById("archCountBadge").textContent = res.archiveFileCount;
-        }
         setStatusLight("green");
 
-        const files = res.files || [];
+        const files = driveReq.uploadedFiles;
         aBox.className = "status-box status-teal";
         aBox.innerHTML = `
-          <div>${esc(t("s2Ok", files.length, files[0] ? files[0].name : res.folderName, Math.max(0, files.length - 1)))}</div>
+          <div>${esc(t("s2Ok", files.length, files[0] ? files[0].name : driveReq.folderName, Math.max(0, files.length - 1)))}</div>
           <div class="file-pills">${files.map(f => `<span class="file-pill ${driveReq.isDummy ? "dummy" : ""}">${esc(f.name)}</span>`).join("")}</div>
         `;
 
-        // Silent 3.0s pause so staff can read both notifications -> refresh & reset + Undo bar
         schedulePostSendAutoRefreshAndReset();
       } catch (err) {
-        // Keep form intact on Drive error so staff can tap Retry Backup
         cancelAutoResetTimer();
         lastFailedDriveReq = driveReq;
         setStatusLight("red");
         aBox.className = "status-box status-warn";
         aBox.innerHTML = `
           <div>${esc(t("s2Fail", err.message))}</div>
-          <button type="button" class="retry-btn" onclick="retryDriveBackup()">${esc(t("retryBackup"))}</button>
+          <div class="status-actions">
+            <button type="button" class="retry-btn" onclick="retryDriveBackup()">${esc(t("retryBackup"))}</button>
+            <button type="button" class="view-log-inline-btn" onclick="openErrorLogModal()">${esc(t("viewLogBtn"))}</button>
+          </div>
         `;
       }
     }
@@ -1954,7 +2397,7 @@
     }
 
     // =========================================================================
-    // BUILT-IN 2027 ARCHIVE BROWSER + TOP-LAYER DELETE CONFIRMATION
+    // BUILT-IN 2027 ARCHIVE BROWSER + CHUNKED THUMBNAILS + DELETE CONFIRMATION
     // =========================================================================
     async function openArchiveModal() {
       document.getElementById("archiveModal").classList.remove("hidden");
@@ -1979,7 +2422,14 @@
         renderArchiveModal();
         prefetchVisibleArchiveThumbs();
       } catch (err) {
-        listEl.innerHTML = `<div class="status-box status-err">⚠️ ${esc(err.message)}</div>`;
+        listEl.innerHTML = `
+          <div class="status-box status-err">
+            <div>⚠️ ${esc(err.message)}</div>
+            <div class="status-actions">
+              <button type="button" class="view-log-inline-btn" onclick="closeModal('archiveModal'); openErrorLogModal();">${esc(t("viewLogBtn"))}</button>
+            </div>
+          </div>
+        `;
       }
     }
 
@@ -2020,22 +2470,35 @@
       `).join("");
     }
 
+    async function fetchArchiveImagesChunked(fileIds, chunkSize = 3) {
+      for (let i = 0; i < fileIds.length; i += chunkSize) {
+        const chunk = fileIds.slice(i, i + chunkSize);
+        const res = await callBackend("getArchiveImages", { fileIds: chunk }, "2027");
+        if (res && res.ok && res.images) {
+          Object.assign(archiveImageCache, res.images);
+        }
+      }
+    }
+
     async function prefetchVisibleArchiveThumbs() {
       const missingIds = [];
       for (const df of archiveFoldersCache) {
         for (const f of df.files) {
           if (!archiveImageCache[f.id]) missingIds.push(f.id);
-          if (missingIds.length >= 10) break;
+          if (missingIds.length >= 9) break;
         }
-        if (missingIds.length >= 10) break;
+        if (missingIds.length >= 9) break;
       }
       if (!missingIds.length) return;
       try {
-        const res = await callBackend("getArchiveImages", { fileIds: missingIds }, "2027");
-        if (res && res.ok && res.images) {
-          Object.assign(archiveImageCache, res.images);
-          if (!document.getElementById("archiveModal").classList.contains("hidden")) {
-            renderArchiveModal();
+        for (let i = 0; i < missingIds.length; i += 3) {
+          const chunk = missingIds.slice(i, i + 3);
+          const res = await callBackend("getArchiveImages", { fileIds: chunk }, "2027");
+          if (res && res.ok && res.images) {
+            Object.assign(archiveImageCache, res.images);
+            if (!document.getElementById("archiveModal").classList.contains("hidden")) {
+              renderArchiveModal();
+            }
           }
         }
       } catch (e) {}
@@ -2044,10 +2507,7 @@
     async function ensureFolderImagesLoaded(df) {
       const missing = df.files.map(f => f.id).filter(id => !archiveImageCache[id]);
       if (!missing.length) return;
-      const res = await callBackend("getArchiveImages", { fileIds: missing }, "2027");
-      if (res && res.ok && res.images) {
-        Object.assign(archiveImageCache, res.images);
-      }
+      await fetchArchiveImagesChunked(missing, 3);
     }
 
     async function loadFolderForRescan(dfId) {
@@ -2085,7 +2545,6 @@
       }
     }
 
-    // Top-Layer Delete Confirmation Dialog (Delete LEFT, Cancel RIGHT)
     function openDeleteConfirmDialog(title, body, onConfirm) {
       pendingDeleteAction = onConfirm;
       document.getElementById("delModalTitle").textContent = title;
@@ -2188,7 +2647,6 @@
       }));
       openLightboxGallery(items, startIdx);
 
-      // Fetch any uncached full photos in this same-day folder seamlessly in-place
       const missing = df.files.map(f => f.id).filter(id => !archiveImageCache[id]);
       if (missing.length) {
         try {
@@ -2485,7 +2943,6 @@
         else if (relX >= 0.7) stepLightbox(1);
       });
 
-      // Mobile Touch Pinch-to-Zoom, 1-Finger Pan when Zoomed, & Double-Tap Zoom
       let pinchStartDist = 0, pinchStartZoom = 1;
       let touchPanActive = false, tStartX = 0, tStartY = 0, tStartPanX = 0, tStartPanY = 0;
       let lastTapMs = 0, lastTapX = 0, lastTapY = 0;
