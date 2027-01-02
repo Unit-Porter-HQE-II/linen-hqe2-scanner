@@ -309,6 +309,27 @@
     }
     .date-native-proxy { position: absolute; right: 5px; width: 30px; height: 28px; opacity: 0; cursor: pointer; }
 
+    /* Masked Numeric PIN Input (Avoids Browser Password-Manager Hijack) */
+    .pin-mask-wrap { position: relative; display: flex; align-items: center; }
+    .pin-mask-input {
+      padding-right: 42px !important;
+      letter-spacing: 2px;
+      font-weight: 700;
+      -webkit-text-security: disc;
+      text-security: disc;
+    }
+    .pin-mask-input.pin-revealed {
+      letter-spacing: 0.5px;
+      -webkit-text-security: none;
+      text-security: none;
+    }
+    .pin-eye-btn {
+      position: absolute; right: 5px; width: 32px; height: 28px; border: none; border-radius: 6px;
+      background: #F1F5F9; color: var(--slate); cursor: pointer; font-size: 14px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .pin-eye-btn:hover { background: #E2E8F0; color: var(--navy); }
+
     .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
     .caller-chip { border: 1px solid var(--border); background: #F8FAFC; color: var(--navy); border-radius: 999px; padding: 6px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
     .caller-chip.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
@@ -648,7 +669,10 @@
             <div class="field full-col">
               <label id="lblDate" for="inpDateDmy">DATE</label>
               <div class="date-display-wrap">
-                <input id="inpDateDmy" class="date-dmy-input" type="text" oninput="onDmyTyped(this.value)" onblur="normalizeDmyOnBlur()">
+                <input id="inpDateDmy" name="linen_date_dmy" class="date-dmy-input" type="text"
+                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                       data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
+                       oninput="onDmyTyped(this.value)" onblur="normalizeDmyOnBlur()">
                 <input id="inpDateIsoProxy" class="date-native-proxy" type="date" onchange="onIsoPickerChanged(this.value)" tabindex="-1">
                 <button type="button" class="date-picker-btn" onclick="openNativeDatePicker()" aria-label="Calendar">📅</button>
               </div>
@@ -666,7 +690,10 @@
                 <button type="button" class="caller-chip" id="chipOther" onclick="toggleOtherCallerChip(this)">+ OTHERS</button>
               </div>
               <div id="callerOtherWrap" class="hidden" style="margin-top:6px;">
-                <input id="inpCallerOther" type="text" style="text-transform:uppercase;" oninput="cancelAutoResetTimer(); this.value=this.value.toUpperCase(); updateCallerHint();">
+                <input id="inpCallerOther" name="linen_caller_other" type="text" style="text-transform:uppercase;"
+                       autocomplete="off" autocorrect="off" spellcheck="false"
+                       data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
+                       oninput="cancelAutoResetTimer(); this.value=this.value.toUpperCase(); updateCallerHint();">
               </div>
               <div id="callerHint" class="hint"></div>
             </div>
@@ -766,7 +793,10 @@
         </div>
       </div>
       <div class="arch-controls">
-        <input id="archSearch" type="text" placeholder="Search date, porter, DUMMY..." oninput="renderArchiveModal()">
+        <input id="archSearch" name="linen_arch_search" type="search" placeholder="Search date, porter, DUMMY..."
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+               data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
+               oninput="renderArchiveModal()">
         <button type="button" id="clearAllDummyBtn" class="btn btn-danger-outline" style="width:auto; padding:7px 10px; font-size:11px;" onclick="requestDeleteAllDummy()">🧹 Clear Dummy</button>
       </div>
       <div id="archBatchList"></div>
@@ -807,7 +837,7 @@
     </div>
   </div>
 
-  <!-- ADMIN PIN VERIFICATION MODAL (Top-Most Layer) -->
+  <!-- ADMIN PIN VERIFICATION MODAL (Top-Most Layer, No type="password" Hijack) -->
   <div id="adminPinModal" class="modal-bg admin-layer hidden" onclick="if(event.target.id==='adminPinModal') cancelAdminPinModal()">
     <div class="modal-card" style="border:2px solid var(--navy);">
       <div class="modal-hdr">
@@ -818,7 +848,13 @@
       </div>
       <p id="adminPinDesc" style="font-size:12.5px; color:#475569; margin:0 0 10px;"></p>
       <div class="field" style="margin-bottom:10px;">
-        <input id="inpAdminPin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter') submitAdminPinModal()">
+        <div class="pin-mask-wrap">
+          <input id="inpAdminPin" name="linen_admin_code" class="pin-mask-input" type="text" inputmode="numeric"
+                 autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false"
+                 data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
+                 disabled onkeydown="if(event.key==='Enter') submitAdminPinModal()">
+          <button type="button" id="adminPinEyeBtn" class="pin-eye-btn" onclick="togglePinMask('inpAdminPin', this)" aria-label="Show or hide PIN">👁️</button>
+        </div>
       </div>
       <div id="adminPinErr" class="admin-pin-err hidden"></div>
       <div class="grid2">
@@ -851,7 +887,7 @@
     </div>
   </div>
 
-  <!-- PIN Modal -->
+  <!-- PIN Modal (No type="password" Hijack) -->
   <div id="pinModal" class="modal-bg hidden" onclick="if(event.target.id==='pinModal') closeModal('pinModal')">
     <div class="modal-card">
       <div class="modal-hdr">
@@ -862,7 +898,13 @@
       </div>
       <p id="pinModalDesc" style="font-size:12.5px; color:#475569; margin:0 0 10px;">Enter the Unit Porter Access PIN (saved automatically on this phone):</p>
       <div class="field" style="margin-bottom:12px;">
-        <input id="inpPin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter') saveAccessPin()">
+        <div class="pin-mask-wrap">
+          <input id="inpPin" name="linen_access_code" class="pin-mask-input" type="text" inputmode="numeric"
+                 autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false"
+                 data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
+                 disabled onkeydown="if(event.key==='Enter') saveAccessPin()">
+          <button type="button" id="pinEyeBtn" class="pin-eye-btn" onclick="togglePinMask('inpPin', this)" aria-label="Show or hide PIN">👁️</button>
+        </div>
       </div>
       <button type="button" id="pinSaveBtn" class="btn btn-primary" onclick="saveAccessPin()">Save PIN</button>
     </div>
@@ -1198,8 +1240,15 @@
     const LB_MIN_ZOOM = 1, LB_MAX_ZOOM = 4;
 
     // =========================================================================
-    // ADMIN PIN GUARD (PROTECTS CLEAR ERROR LOG & REAL ARCHIVE DELETIONS)
+    // PIN MASK TOGGLE & ADMIN PIN GUARD
     // =========================================================================
+    function togglePinMask(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const revealed = inp.classList.toggle("pin-revealed");
+      if (btn) btn.textContent = revealed ? "🙈" : "👁️";
+    }
+
     function updateAdminLockUI() {
       const showUnlockPill = Boolean(adminPinRequired && sessionAdminPin);
       const errLockBtn = document.getElementById("errLogAdminLockBtn");
@@ -1248,7 +1297,11 @@
       errEl.textContent = "";
       errEl.classList.add("hidden");
       const inp = document.getElementById("inpAdminPin");
+      inp.disabled = false;
+      inp.classList.remove("pin-revealed");
       inp.value = "";
+      const eye = document.getElementById("adminPinEyeBtn");
+      if (eye) eye.textContent = "👁️";
       document.getElementById("adminPinModal").classList.remove("hidden");
       setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
     }
@@ -2280,8 +2333,14 @@
             ${r.syncedFlag ? `<span class="pill-sync">⇄ ${esc(t("syncedBadge"))}</span>` : ""}
           </div>
           <div class="row-grid">
-            <input type="text" class="unit-input" value="${esc(r.unit)}" oninput="onUnitInput(${i}, this)" onblur="onUnitInput(${i}, this)">
-            <input type="text" inputmode="decimal" value="${esc(r.weightKg)}" oninput="cancelAutoResetTimer(); currentRows[${i}].weightKg=this.value.replace(',','.'); recalcDurations();">
+            <input type="text" name="linen_unit_${i}" class="unit-input" value="${esc(r.unit)}"
+                   autocomplete="off" autocorrect="off" spellcheck="false"
+                   data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
+                   oninput="onUnitInput(${i}, this)" onblur="onUnitInput(${i}, this)">
+            <input type="text" name="linen_kg_${i}" inputmode="decimal" value="${esc(r.weightKg)}"
+                   autocomplete="off" autocorrect="off" spellcheck="false"
+                   data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
+                   oninput="cancelAutoResetTimer(); currentRows[${i}].weightKg=this.value.replace(',','.'); recalcDurations();">
             <input type="time" value="${esc(r.time)}" onchange="onTimeEditBidirectional(${i}, this.value)">
             <div class="dur-box" id="dur_${i}">-</div>
             <button type="button" class="icon-btn" onclick="cancelAutoResetTimer(); currentRows.splice(${i},1); renderRows();">✕</button>
@@ -3392,8 +3451,14 @@
     }
 
     function openPinModal() {
-      document.getElementById("inpPin").value = accessPin;
+      const inp = document.getElementById("inpPin");
+      inp.disabled = false;
+      inp.classList.remove("pin-revealed");
+      inp.value = accessPin;
+      const eye = document.getElementById("pinEyeBtn");
+      if (eye) eye.textContent = "👁️";
       document.getElementById("pinModal").classList.remove("hidden");
+      setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
     }
 
     async function saveAccessPin() {
@@ -3442,7 +3507,21 @@
       }
     }
 
-    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+      if (id === "pinModal") {
+        const inp = document.getElementById("inpPin");
+        if (inp) { inp.disabled = true; inp.classList.remove("pin-revealed"); }
+        const eye = document.getElementById("pinEyeBtn");
+        if (eye) eye.textContent = "👁️";
+      } else if (id === "adminPinModal") {
+        const inp = document.getElementById("inpAdminPin");
+        if (inp) { inp.disabled = true; inp.value = ""; inp.classList.remove("pin-revealed"); }
+        const eye = document.getElementById("adminPinEyeBtn");
+        if (eye) eye.textContent = "👁️";
+      }
+    }
+
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
