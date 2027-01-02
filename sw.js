@@ -1,6 +1,6 @@
-// Linen HQE II Scanner — Service Worker (v12)
+// Linen HQE II Scanner — Service Worker (v13)
 // Developed & Maintained by PPK George Chan, Unit Porter HQE II
-const CACHE_NAME = "linen-hqe2-v11";
+const CACHE_NAME = "linen-hqe2-v13";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -13,7 +13,13 @@ self.addEventListener("install", event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache =>
-      Promise.allSettled(STATIC_ASSETS.map(url => cache.add(url)))
+      Promise.allSettled(
+        STATIC_ASSETS.map(url =>
+          fetch(new Request(url, { cache: "reload" })).then(res => {
+            if (res && res.ok) return cache.put(url, res);
+          })
+        )
+      )
     )
   );
 });
@@ -31,29 +37,41 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Never intercept Google Apps Script or external API calls
+  // Do not intercept Google Apps Script or external API calls
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML (bypassing GitHub Pages HTTP cache) so updates load immediately
+  // Network-first for HTML navigation so updates load promptly
   if (req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/")) {
     event.respondWith(
       fetch(new Request(req.url, { cache: "no-cache" }))
         .then(res => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put("./index.html", clone));
+          if (res && res.ok) {
+            const cloneIndex = res.clone();
+            const cloneRoot = res.clone();
+            caches.open(CACHE_NAME).then(cache => {
+              cache.put("./index.html", cloneIndex);
+              cache.put("./", cloneRoot);
+            });
+          }
           return res;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() => caches.match("./index.html").then(r => r || caches.match("./")))
     );
     return;
   }
 
-  // Cache-first for static assets (icons, manifest)
+  // Stale-while-revalidate for static assets (icons, manifest) with status guard
   event.respondWith(
-    caches.match(req).then(cached => cached || fetch(req).then(res => {
-      const clone = res.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
-      return res;
-    }))
+    caches.match(req).then(cached => {
+      const networkFetch = fetch(req).then(res => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
+        }
+        return res;
+      }).catch(() => cached);
+
+      return cached || networkFetch;
+    })
   );
 });
