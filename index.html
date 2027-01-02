@@ -700,7 +700,7 @@
 
             <div id="amStartWrap" class="field">
               <label id="lblAmStart" for="inpAmStart">AM START</label>
-              <input id="inpAmStart" type="time" value="09:30" onchange="cancelAutoResetTimer(); recalcDurations()">
+              <input id="inpAmStart" type="time" value="09:30" onchange="amStartManual=true; cancelAutoResetTimer(); recalcDurations()">
               <div id="amRuleHint" class="hint">Auto: 3–10m before 1st AM</div>
             </div>
             <div id="amPorterWrap" class="field">
@@ -710,7 +710,7 @@
 
             <div id="pmStartWrap" class="field">
               <label id="lblPmStart" for="inpPmStart">PM START</label>
-              <input id="inpPmStart" type="time" value="14:00" onchange="cancelAutoResetTimer(); recalcDurations()">
+              <input id="inpPmStart" type="time" value="14:00" onchange="pmStartManual=true; cancelAutoResetTimer(); recalcDurations()">
               <div id="pmRuleHint" class="hint">Auto: 3–10m before 1st PM</div>
             </div>
             <div id="pmPorterWrap" class="field">
@@ -1012,6 +1012,7 @@
         s2Ok: (n, first, extra) => `☁️ Backed Up: ${n} photo${n === 1 ? "" : "s"} → ${first}${extra > 0 ? ` (+${extra})` : ""}`,
         s2Skip2026: "ℹ️ Backed Up: Skipped (2026 log — 2027 only)",
         s2SkipDup: "☁️ Backed Up: Already archived in Drive — skipped duplicate",
+        s2SkipNoPhoto: "ℹ️ Drive Backup: No photos attached (manual entry)",
         s2Fail: msg => `⚠️ Drive Backup Failed: ${msg}`,
         retryBackup: "🔄 Retry Backup",
         viewLogBtn: "📋 View Log",
@@ -1064,7 +1065,8 @@
         undoRestoredToast: (rows, photos) => `↩️ Restored ${rows} row(s) & ${photos} photo(s)`,
         errNeedUrl: "Web App URL not configured in index.html.",
         errInvalidPin: "Invalid Access PIN — tap PIN to update.",
-        errNoRows: "Please add at least 1 unit row before sending."
+        errNoRows: "Please add at least 1 unit row before sending.",
+        errIncompleteRows: "Please fill Unit/Ward and a positive Net kg on all rows (or remove blank rows)."
       },
       bm: {
         archTab: "Arkib", guideTab: "Panduan", langTab: "EN", pinTab: "PIN", logTab: "Log",
@@ -1105,6 +1107,7 @@
         s2Ok: (n, first, extra) => `☁️ Disandarkan: ${n} gambar → ${first}${extra > 0 ? ` (+${extra})` : ""}`,
         s2Skip2026: "ℹ️ Disandarkan: Dilangkau (Log 2026 — 2027 sahaja)",
         s2SkipDup: "☁️ Disandarkan: Sudah diarkib — dilangkau",
+        s2SkipNoPhoto: "ℹ️ Sandaran Drive: Tiada gambar dilampirkan (isi manual)",
         s2Fail: msg => `⚠️ Sandaran Drive Gagal: ${msg}`,
         retryBackup: "🔄 Cuba Semula Sandaran",
         viewLogBtn: "📋 Lihat Log",
@@ -1157,7 +1160,8 @@
         undoRestoredToast: (rows, photos) => `↩️ Dipulihkan ${rows} baris & ${photos} gambar`,
         errNeedUrl: "URL Web App belum ditetapkan dalam index.html.",
         errInvalidPin: "PIN Akses tidak sah — tekan PIN untuk kemaskini.",
-        errNoRows: "Sila tambah sekurang-kurangnya 1 baris unit sebelum menghantar."
+        errNoRows: "Sila tambah sekurang-kurangnya 1 baris unit sebelum menghantar.",
+        errIncompleteRows: "Sila lengkapkan Wad/Unit dan Berat kg positif pada semua baris (atau padam baris kosong)."
       }
     };
 
@@ -1165,17 +1169,17 @@
       en: [
         { title: "1. Quick Start (Handwritten & Computerized Forms)", html: "<ol><li>Capture or select Linen Weighting Form photo(s) in page order — supports handwritten, typed/printed, and creased or curved sheets.</li><li>Tap <b>Scan</b>, review <b>Session Details</b> and extracted rows, then tap <b>Send</b>.</li><li>For 2027 dates, photos are backed up to Google Drive 1 page at a time right after rows are saved.</li></ol>" },
         { title: "2. Status Light, Error Log & Admin PIN Lock", html: "<ul><li>🟢 <b>Green:</b> Ready. 🟠 <b>Orange:</b> Working. 🔴 <b>Red:</b> Offline, PIN needed, or check <b>Log</b> at top right.</li><li>Tap <b>Log</b> anytime to run <b>🩺 Test Connection</b>, tap <b>📋 Copy</b> on a specific error entry, or tap <b>📋 Copy All</b> to share full diagnostics.</li><li>Clearing the Error Log and deleting real 2027 Drive Archive photos are protected by <b>Admin PIN</b> when configured.</li></ul>" },
-        { title: "3. Bidirectional AM/PM & Time Sync", html: "<ul><li>Tapping the <b>☀️ AM / 🌤️ PM</b> pill automatically shifts the row's time by ±12 hours.</li><li>Changing the time input automatically flips the <b>AM / PM</b> session pill.</li></ul>" },
-        { title: "4. PM Continuation & Same-Unit Guard", html: "<ul><li>If a PM porter continues empty rows on the same AM page, already-recorded AM rows are skipped automatically with zero Sheet 2 duplication.</li><li>If the same unit is requested again or marked as a shortfall, backup photo archiving is enforced and asks for confirmation before sending.</li></ul>" },
+        { title: "3. Smart AM/PM Sync & Post-Noon Spillover", html: "<ul><li>Continuous morning runs spilling past 12:00 PM (and repeated trips to the same department) stay in <b>☀️ AM</b> without splitting at noon.</li><li>Editing times between <b>12:00 PM – 2:29 PM</b> keeps the row's current session; tapping <b>🌤️ PM → ☀️ AM</b> on afternoon spillover rows keeps the daytime hour intact.</li></ul>" },
+        { title: "4. PM Continuation & Same-Unit Guard", html: "<ul><li>If a PM porter continues empty rows on the same AM page, already-recorded AM rows are skipped automatically while keeping genuine repeat trips at new times.</li><li>If the same unit is requested again or marked as a shortfall, backup photo archiving is enforced and asks for confirmation before sending.</li></ul>" },
         { title: "5. Dummy / Test Mode", html: "<ul><li>Turn on <b>🧪 Dummy</b> in Session Details to test without touching Sheet 2.</li><li>Dummy photos are saved with <code>_DUMMY_</code> and can be removed in 1 tap via <b>Archive → Clear Dummy</b>.</li></ul>" },
-        { title: "6. Photo Zoom, Silent 3s Auto-Reset & Undo", html: "<ul><li>In <b>Form Photo View</b>, pinch with 2 fingers, double-tap, or use <b>− / slider / + / 100% / 2×</b> to zoom up to 400%, then drag to inspect handwriting &amp; stamps.</li><li>3 seconds after <b>Sent Rows</b> &amp; <b>Backed Up</b> appear, the app silently refreshes &amp; resets for the next scan — tap <b>↩️ Undo</b> anytime to restore the cleared session.</li></ul>" },
+        { title: "6. Photo Zoom, Silent 3s Auto-Reset & Undo", html: "<ul><li>In <b>Form Photo View</b>, pinch with 2 fingers, double-tap, or use <b>− / slider / + / 100% / 2×</b> to zoom up to 400%, then drag to inspect handwriting &amp; stamps.</li><li>3 seconds after <b>Sent Rows</b> &amp; <b>Backed Up</b> appear, the app refreshes &amp; resets for the next scan — tap <b>↩️ Undo</b> anytime to restore the cleared session.</li></ul>" },
         { title: "7. Recovery & Archive Browser", html: "<ul><li>Same-day photos are grouped in one day folder with up to 2 combined porter names (e.g. <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tap <b>Archive</b> to swipe/scroll through same-day photos, tap <b>Load for Re-Scan</b> to recover a day, or delete photos safely to Google Drive Trash (30-day recovery; real archive deletions require Admin PIN).</li></ul>" }
       ],
       bm: [
         { title: "1. Mula Pantas (Borang Bertulis & Berkomputer)", html: "<ol><li>Ambil atau pilih gambar Borang Timbangan Linen mengikut urutan muka surat — menyokong tulisan tangan, cetakan komputer, serta kertas berkedut/melengkung.</li><li>Tekan <b>Imbas</b>, semak <b>Butiran Sesi</b> serta baris diekstrak, kemudian tekan <b>Hantar</b>.</li><li>Untuk tarikh 2027, gambar disandarkan ke Google Drive satu demi satu selepas baris disimpan.</li></ol>" },
         { title: "2. Lampu Status, Log Ralat & Kunci PIN Admin", html: "<ul><li>🟢 <b>Hijau:</b> Sedia. 🟠 <b>Jingga:</b> Memproses. 🔴 <b>Merah:</b> Luar talian, PIN diperlukan, atau semak <b>Log</b> di penjuru kanan atas.</li><li>Tekan <b>Log</b> untuk jalankan <b>🩺 Uji Sambungan</b>, tekan <b>📋 Salin</b> pada satu ralat tertentu, atau <b>📋 Salin Semua</b>.</li><li>Memadam Log Ralat dan memadam gambar arkib sebenar 2027 dilindungi oleh <b>PIN Admin</b> apabila ditetapkan.</li></ul>" },
-        { title: "3. Selari Dua Arah AM/PM & Masa", html: "<ul><li>Menekan pil <b>☀️ AM / 🌤️ PM</b> melaraskan masa ±12 jam secara automatik.</li><li>Mengubah masa juga akan menukar pil sesi <b>AM / PM</b> secara automatik.</li></ul>" },
-        { title: "4. Sambungan PM & Guard Unit Sama", html: "<ul><li>Jika porter PM menyambung baris kosong pada muka surat AM yang sama, baris AM sedia ada dilangkau secara automatik tanpa pendua di Sheet 2.</li><li>Jika unit sama diminta semula atau terdapat kekurangan (shortfall), sandaran foto diwajibkan dan meminta pengesahan sebelum dihantar.</li></ul>" },
+        { title: "3. Selari Pintar AM/PM & Lanjutan Selepas 12:00 PM", html: "<ul><li>Sesi pagi berterusan yang melepasi 12:00 PM (termasuk penghantaran berulang ke unit sama) kekal dalam <b>☀️ AM</b> tanpa terpisah pada waktu tengah hari.</li><li>Mengubah masa antara <b>12:00 PM – 2:29 PM</b> mengekalkan sesi semasa; menekan <b>🌤️ PM → ☀️ AM</b> pada baris lanjutan petang mengekalkan jam siang tersebut.</li></ul>" },
+        { title: "4. Sambungan PM & Guard Unit Sama", html: "<ul><li>Jika porter PM menyambung baris kosong pada muka surat AM yang sama, baris AM sedia ada dilangkau secara automatik sambil mengekalkan penghantaran ulangan sebenar.</li><li>Jika unit sama diminta semula atau terdapat kekurangan (shortfall), sandaran foto diwajibkan dan meminta pengesahan sebelum dihantar.</li></ul>" },
         { title: "5. Mod Ujian (Dummy)", html: "<ul><li>Aktifkan <b>🧪 Ujian</b> dalam Butiran Sesi untuk membuat ujian tanpa menulis ke Sheet 2.</li><li>Gambar ujian ditandakan <code>_DUMMY_</code> dan boleh dipadam melalui <b>Arkib → Padam Ujian</b>.</li></ul>" },
         { title: "6. Zum Foto, Auto-Reset 3s & Undo", html: "<ul><li>Dalam <b>Paparan Gambar Borang</b>, cubit 2 jari, dwi-tekan, atau guna <b>− / pelaras / + / 100% / 2×</b> untuk zum sehingga 400%, dan seret untuk menyemak tulisan tangan &amp; cop.</li><li>3 saat selepas notifikasi <b>Baris Dihantar</b> &amp; <b>Disandarkan</b>, aplikasi akan segar semula &amp; set semula secara automatik — tekan <b>↩️ Undo</b> untuk memulihkan semula sesi tersebut.</li></ul>" },
         { title: "7. Pemulihan & Pelayar Arkib", html: "<ul><li>Foto pada hari sama dikumpul dalam satu folder hari dengan gabungan 2 nama porter (cth: <code>2027-01-08_ROSLIE+SANI/</code>).</li><li>Tekan <b>Arkib</b> untuk leret/tatal gambar hari sama, tekan <b>Muat Imbas Semula</b> untuk memulihkan data, atau padam gambar ke Sampah Google Drive (pemadaman arkib sebenar memerlukan PIN Admin).</li></ul>" }
@@ -1215,6 +1219,7 @@
     let loadedFromArchive = false;
     let currentBatchArchived = false;
     let hasScannedOnce = false;
+    let amStartManual = false, pmStartManual = false;
     let pmContinuationActive = false;
     let selectedCallers = [];
     let otherCallerOn = false;
@@ -1754,8 +1759,10 @@
     }
 
     function getCombinedTwoPorters() {
-      const amP = String(document.getElementById("inpAmPorter").value || "").trim().replace(/\s+/g, "");
-      const pmP = String(document.getElementById("inpPmPorter").value || "").trim().replace(/\s+/g, "");
+      const hasAm = currentRows.some(r => r.session === "AM");
+      const hasPm = currentRows.some(r => r.session === "PM");
+      const amP = (hasAm || !currentRows.length) ? String(document.getElementById("inpAmPorter").value || "").trim().replace(/\s+/g, "") : "";
+      const pmP = (hasPm || !currentRows.length) ? String(document.getElementById("inpPmPorter").value || "").trim().replace(/\s+/g, "") : "";
       const list = [];
       [amP, pmP].forEach(p => { if (p && !list.includes(p)) list.push(p); });
       return list.length ? list.slice(0, 2).join("+") : "PORTER";
@@ -1980,6 +1987,8 @@
         otherCallerVal: document.getElementById("inpCallerOther").value,
         amStart: document.getElementById("inpAmStart").value,
         pmStart: document.getElementById("inpPmStart").value,
+        amStartManual: amStartManual,
+        pmStartManual: pmStartManual,
         amPorter: document.getElementById("inpAmPorter").value,
         pmPorter: document.getElementById("inpPmPorter").value,
         dummyMode: dummyMode,
@@ -2043,6 +2052,8 @@
       document.getElementById("callerOtherWrap").classList.toggle("hidden", !otherCallerOn);
       document.getElementById("inpCallerOther").value = snap.otherCallerVal || "";
 
+      amStartManual = Boolean(snap.amStartManual);
+      pmStartManual = Boolean(snap.pmStartManual);
       document.getElementById("inpAmStart").value = snap.amStart;
       document.getElementById("inpPmStart").value = snap.pmStart;
       document.getElementById("inpAmPorter").value = snap.amPorter;
@@ -2066,6 +2077,9 @@
       updateDummyUI();
       renderPhotoStrip();
       renderRows();
+      // Preserve exact snapshot start times even when auto-calc ran during renderRows()
+      document.getElementById("inpAmStart").value = snap.amStart;
+      document.getElementById("inpPmStart").value = snap.pmStart;
       refreshExistingDayUnits(snap.dateIso);
       showToast(t("undoRestoredToast", currentRows.length, photoQueue.length));
     }
@@ -2095,18 +2109,19 @@
 
           photoQueue = [];
           currentRows = [];
+          existingDayUnits = [];
           loadedFromArchive = false;
           currentBatchArchived = false;
           hasScannedOnce = false;
           pmContinuationActive = false;
           dummyMode = false;
+          clearSessionFieldsToDefault();
 
           document.getElementById("reviewSection").classList.add("hidden");
           document.getElementById("footerBar").classList.add("hidden");
           document.getElementById("scanBadge").classList.add("hidden");
 
           updateDummyUI();
-          updateTargetHint();
           renderPhotoStrip();
           renderUndoBanner();
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2223,16 +2238,39 @@
       if (!currentRows.length) addBlankRow();
     }
 
+    function clearSessionFieldsToDefault() {
+      const defIso = todayIso();
+      document.getElementById("inpDateIsoProxy").value = defIso;
+      document.getElementById("inpDateDmy").value = isoToDmy(defIso);
+      document.getElementById("inpAmPorter").value = "";
+      document.getElementById("inpPmPorter").value = "";
+      document.getElementById("inpAmStart").value = "09:30";
+      document.getElementById("inpPmStart").value = "14:00";
+      amStartManual = false;
+      pmStartManual = false;
+      selectedCallers = [];
+      document.querySelectorAll("#callerChips .caller-chip[data-name]").forEach(b => b.classList.remove("active"));
+      otherCallerOn = false;
+      document.getElementById("chipOther").classList.remove("active");
+      document.getElementById("callerOtherWrap").classList.add("hidden");
+      document.getElementById("inpCallerOther").value = "";
+      updateCallerHint();
+      updateTargetHint();
+    }
+
     function handleReset() {
       cancelAutoResetTimer();
       captureUndoSnapshot("manual");
       photoQueue = []; currentRows = []; existingDayUnits = [];
       loadedFromArchive = false; currentBatchArchived = false; hasScannedOnce = false; pmContinuationActive = false;
+      dummyMode = false;
+      clearSessionFieldsToDefault();
       document.getElementById("reviewSection").classList.add("hidden");
       document.getElementById("footerBar").classList.add("hidden");
       document.getElementById("scanBadge").classList.add("hidden");
       document.getElementById("statusBox").classList.add("hidden");
       document.getElementById("archiveStatusBox").classList.add("hidden");
+      updateDummyUI();
       renderPhotoStrip();
       renderUndoBanner();
     }
@@ -2267,10 +2305,12 @@
           document.getElementById("inpDateIsoProxy").value = res.dateIso;
           document.getElementById("inpDateDmy").value = isoToDmy(res.dateIso);
         }
-        if (res.amStart) document.getElementById("inpAmStart").value = res.amStart;
-        if (res.pmStart) document.getElementById("inpPmStart").value = res.pmStart;
-        if (res.amPorter) document.getElementById("inpAmPorter").value = res.amPorter;
-        if (res.pmPorter) document.getElementById("inpPmPorter").value = res.pmPorter;
+        amStartManual = false;
+        pmStartManual = false;
+        document.getElementById("inpAmStart").value = res.amStart || "09:30";
+        document.getElementById("inpPmStart").value = res.pmStart || "14:00";
+        document.getElementById("inpAmPorter").value = res.amPorter || "";
+        document.getElementById("inpPmPorter").value = res.pmPorter || "";
 
         existingDayUnits = Array.isArray(res.existingDayUnits) ? res.existingDayUnits : [];
         pmContinuationActive = Boolean(res.pmContinuation);
@@ -2315,7 +2355,7 @@
     }
 
     // =========================================================================
-    // EXTRACTED ROWS (UPPERCASE UNIT + BIDIRECTIONAL AM/PM <-> TIME SYNC)
+    // EXTRACTED ROWS (UPPERCASE UNIT + SPILLOVER-SAFE AM/PM <-> TIME SYNC)
     // =========================================================================
     function renderRows() {
       const hasAm = currentRows.some(r => r.session === "AM");
@@ -2374,8 +2414,13 @@
       r.session = nextSess;
       const m = hhmmToMin(r.time);
       if (m !== null) {
-        if (nextSess === "PM" && m < 720) r.time = minToHHmm(m + 720);
-        else if (nextSess === "AM" && m >= 720) r.time = minToHHmm(m - 720);
+        if (nextSess === "PM" && m < 720) {
+          r.time = minToHHmm(m + 720);
+        } else if (nextSess === "AM" && m >= 1080) {
+          // Only shift -12h for 6:00 PM+ times (reversing an AM->PM shift);
+          // keep 12:00 PM - 5:59 PM intact for heavy-day AM spillover past noon
+          r.time = minToHHmm(m - 720);
+        }
       } else {
         r.time = nextSess === "PM" ? "14:15" : "09:55";
       }
@@ -2389,8 +2434,15 @@
       r.time = val;
       const m = hhmmToMin(val);
       if (m !== null) {
-        r.session = m >= 720 ? "PM" : "AM";
-        r.syncedFlag = true;
+        // Keep 12:00 PM - 2:29 PM (720..869) in its current session so continuous AM runs
+        // with repeated trips past noon stay in AM unless >= 2:30 PM or manually toggled
+        if (m < 720 && r.session !== "AM") {
+          r.session = "AM";
+          r.syncedFlag = true;
+        } else if (m >= 870 && r.session !== "PM") {
+          r.session = "PM";
+          r.syncedFlag = true;
+        }
       }
       renderRows();
     }
@@ -2410,7 +2462,26 @@
       renderRows();
     }
 
+    function suggestAutoStartHHmm(rows, sess, fallbackHHmm) {
+      let earliest = null;
+      rows.forEach(r => {
+        if (r.session !== sess) return;
+        const m = hhmmToMin(r.time);
+        if (m !== null && (earliest === null || m < earliest)) earliest = m;
+      });
+      if (earliest === null) return fallbackHHmm;
+      const rem = earliest % 10;
+      const startMin = Math.max(0, rem >= 3 ? (earliest - rem) : (earliest - rem - 5));
+      return minToHHmm(startMin);
+    }
+
     function recalcDurations() {
+      if (!amStartManual) {
+        document.getElementById("inpAmStart").value = suggestAutoStartHHmm(currentRows, "AM", "09:30");
+      }
+      if (!pmStartManual) {
+        document.getElementById("inpPmStart").value = suggestAutoStartHHmm(currentRows, "PM", "14:00");
+      }
       const amStart = hhmmToMin(document.getElementById("inpAmStart").value);
       const pmStart = hhmmToMin(document.getElementById("inpPmStart").value);
       let totalKg = 0;
@@ -2464,9 +2535,16 @@
     }
 
     function openConfirmSendModal() {
-      if (!dummyMode && currentRows.length === 0) {
-        showToast(t("errNoRows"));
-        return;
+      if (!dummyMode) {
+        if (currentRows.length === 0) {
+          showToast(t("errNoRows"));
+          return;
+        }
+        const hasInvalid = currentRows.some(r => !String(r.unit || "").trim() || !(parseFloat(r.weightKg) > 0));
+        if (hasInvalid) {
+          showToast(t("errIncompleteRows"));
+          return;
+        }
       }
       cancelAutoResetTimer();
       const iso = getSelectedIso();
@@ -2603,7 +2681,7 @@
       if (skipDupUpload || photoQueue.length === 0) {
         setStatusLight("green");
         aBox.className = "status-box status-info";
-        aBox.textContent = t("s2SkipDup");
+        aBox.textContent = photoQueue.length === 0 ? t("s2SkipNoPhoto") : t("s2SkipDup");
         aBox.classList.remove("hidden");
         schedulePostSendAutoRefreshAndReset();
         return;
@@ -2834,6 +2912,8 @@
         loadedFromArchive = true;
         currentBatchArchived = true;
         hasScannedOnce = false;
+        amStartManual = false;
+        pmStartManual = false;
         toggleDummyMode(Boolean(df.isDummy));
         if (df.dateIso) {
           document.getElementById("inpDateIsoProxy").value = df.dateIso;
